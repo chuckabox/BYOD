@@ -23,3 +23,11 @@ createServer(async (req, res) => {
     res.writeHead(500).end();
   }
 }).listen(Number(process.env.PORT) || 3000, () => console.log(`http://localhost:${process.env.PORT || 3000}`));
+
+// Render sleeps a free web service after 15 minutes with no visitors, and a judge would wait about a minute. So on
+// Render (which sets RENDER_EXTERNAL_URL) the server opens its own page every 10 minutes through its public address,
+// which counts as a visitor, until AWAKE_UNTIL: the end of the event's results day (UTC, from RULES_CHECKLIST.md).
+// Set it at the first deploy. GitHub's scheduled workflows skip most runs, so they're no substitute.
+const AWAKE_UNTIL = "2000-01-01T00:00:00Z"; // e.g. "2027-01-31T23:59:00Z"
+const SELF = process.env.RENDER_EXTERNAL_URL;
+if (SELF) setInterval(() => Date.now() < Date.parse(AWAKE_UNTIL) && fetch(SELF).catch(() => {}), 10 * 60 * 1000);
