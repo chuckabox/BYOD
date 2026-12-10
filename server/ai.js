@@ -1,7 +1,7 @@
 // The AI endpoint, /api/ai. A web-standard (Request) => Response handler, so the same file runs on Vercel
 // (api/ai.js), Netlify (netlify/functions/ai.js), Render or any Node host (server.js) and in `npm run dev`.
 // The API key only ever lives here, on the server. Without one the endpoint says it's offline and the page
-// falls back to its offline reply, so judges can always try the app.
+// falls back to its offline reply, so anyone can always try the app.
 //   GET  /api/ai            -> { online, model }
 //   POST /api/ai { prompt } -> { reply } | { error }
 // Plain JS on purpose: Vercel ships .ts files in /api uncompiled, and this avoids a bundle step.
