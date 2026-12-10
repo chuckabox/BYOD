@@ -1,0 +1,12 @@
+# Render: one Node web service running server.js (the page and /api/ai). New > Blueprint, pick this repo,
+# then paste ANTHROPIC_API_KEY when it asks.
+services:
+  - type: web
+    name: hackathon-app
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false

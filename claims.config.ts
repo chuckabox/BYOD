@@ -1,0 +1,17 @@
+// What check-claims.ts compares the README's numbers against: one function per claim name, returning the real number.
+// Keep each one to a line or two that reads the code, not a second copy of the number.
+import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+
+const count = (text: string, re: RegExp) => (text.match(re) ?? []).length;
+
+export default {
+  files: ["README.md"], // every file with <!--claim:...--> numbers in it
+  claims: {
+    // how many npm scripts package.json has (a working example; swap it for your own)
+    scripts: () => Object.keys(JSON.parse(readFileSync("package.json", "utf8")).scripts ?? {}).length,
+    // files in a folder:          pages: () => readdirSync("src/pages").length,
+    // matches in a source file:   endpoints: () => count(readFileSync("api/ai.js", "utf8"), /export async function/g),
+    // passing tests (Vitest):     tests: () => JSON.parse(execFileSync("npx", ["vitest", "run", "--reporter=json"], { encoding: "utf8", shell: true })).numPassedTests,
+  },
+};

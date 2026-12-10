@@ -1,0 +1,5 @@
+# Netlify: builds the page and serves /api/ai from netlify/functions/ai.js. Set ANTHROPIC_API_KEY in the site's env vars.
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
