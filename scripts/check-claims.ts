@@ -24,8 +24,9 @@ for (const file of config.files ?? ["README.md"]) {
   }
 }
 if (!found) {
-  console.error("✕ no claims found. Mark a number like <!--claim:name-->12<!--/claim-->");
-  process.exit(1);
+  // Nothing to check yet (a fresh README) isn't a failure. /preflight checks every number in the README is marked.
+  console.log("No claims yet. Mark a number like <!--claim:name-->12<!--/claim-->");
+  process.exit(0);
 }
 console.log(bad ? `\n${bad} claim(s) out of date.` : `\nAll ${found} claims match.`);
 process.exit(bad ? 1 : 0);
