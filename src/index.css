@@ -1,4 +1,5 @@
-:root { font-family: system-ui, sans-serif; color-scheme: light dark; }
+/* A placeholder look: DESIGN.md replaces it. Text scales with the screen and still follows browser zoom. */
+:root { font-family: system-ui, sans-serif; color-scheme: light dark; font-size: clamp(1rem, 0.8rem + 0.4vw, 1.5rem); }
 body { margin: 0; }
 main { max-width: 40rem; margin: 4rem auto; padding: 0 1rem; display: grid; gap: 1rem; }
 textarea { font: inherit; padding: 0.5rem; min-height: 5rem; }
