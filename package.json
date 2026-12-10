@@ -9,7 +9,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node scripts/check-claims.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

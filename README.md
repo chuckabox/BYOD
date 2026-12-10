@@ -28,6 +28,7 @@
 npm install
 copy .env.example .env    # add ANTHROPIC_API_KEY, or leave it empty for offline mode
 npm run dev
+npm test                  # checks every number in this README against the code
 ```
 
 ## Credits

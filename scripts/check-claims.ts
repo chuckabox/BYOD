@@ -1,8 +1,8 @@
-// Checks every number the README states against the real code, so a stale count never reaches a judge.
+// Checks every number the README states against the real code, so a stale count never reaches a reader.
 // In the README a claim looks like: we have <!--claim:pages-->4<!--/claim--> pages. It renders as plain "4".
 // The real numbers come from claims.config.ts (next to package.json): one small function per claim name.
 //   node scripts/check-claims.ts   (this file in scripts/, claims.config.ts at the root; Node 24, "type": "module")
-// Exits 1 if any claim is out of date, so it can run before a deploy: "check": "... && node scripts/check-claims.ts"
+// Exits 1 if any claim is out of date. It's `npm test`, and it stays in the public copy, so anyone can rerun it.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
