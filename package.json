@@ -10,11 +10,12 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "start": "node server.js",
-    "test": "node scripts/check-claims.ts"
+    "test": "node scripts/check-claims.ts && node scripts/relay-check.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

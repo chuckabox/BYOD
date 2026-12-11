@@ -4,3 +4,5 @@ body { margin: 0; }
 main { max-width: 40rem; margin: 4rem auto; padding: 0 1rem; display: grid; gap: 1rem; }
 textarea { font: inherit; padding: 0.5rem; min-height: 5rem; }
 button { font: inherit; padding: 0.5rem 1rem; justify-self: start; }
+.screen { font-family: ui-monospace, monospace; white-space: pre; padding: 0.75rem; border: 1px solid; }
+.buzzing { outline: 0.5rem solid currentColor; outline-offset: -0.5rem; }

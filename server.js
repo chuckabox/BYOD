@@ -1,14 +1,16 @@
-// The whole app on one Node server: the built page from dist/ (the relay joins it in PLAN piece 3). For Render.
+// The whole app on one Node server: the built page from dist/, /api/status and the relay at /ws. For Render.
 //   npm run build && npm start      (PORT defaults to 3000)
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
+import { attachRelay, status } from "./server/relay.js";
 
 const DIST = join(import.meta.dirname, "dist");
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".ico": "image/x-icon", ".json": "application/json", ".woff2": "font/woff2" };
 
-createServer(async (req, res) => {
+const server = createServer(async (req, res) => {
   try {
+    if (req.url === "/api/status") return res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(status()));
     const path = normalize(join(DIST, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname)));
     if (!path.startsWith(DIST)) return res.writeHead(403).end();
     const file = await readFile(path).catch(() => null);
@@ -18,7 +20,9 @@ createServer(async (req, res) => {
     console.error(e);
     res.writeHead(500).end();
   }
-}).listen(Number(process.env.PORT) || 3000, () => console.log(`http://localhost:${process.env.PORT || 3000}`));
+});
+attachRelay(server);
+server.listen(Number(process.env.PORT) || 3000, () => console.log(`http://localhost:${process.env.PORT || 3000}`));
 
 // Render sleeps a free web service after 15 minutes with no visitors, and a judge would wait about a minute. So on
 // Render (which sets RENDER_EXTERNAL_URL) the server opens its own page every 10 minutes through its public address,

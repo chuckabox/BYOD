@@ -1,0 +1,91 @@
+// Checks the relay against PLAN.md's contracts, with fake boards and phones on a throwaway port.
+//   node scripts/relay-check.mjs
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { WebSocket } from "ws";
+import { attachRelay, status } from "../server/relay.js";
+
+const server = createServer();
+attachRelay(server);
+await new Promise((r) => server.listen(0, r));
+const base = `ws://localhost:${server.address().port}/ws`;
+
+// A socket that queues every message, so a test can wait for the next one.
+function open(query) {
+  const ws = new WebSocket(`${base}?${query}`);
+  const queue = [];
+  const waiting = [];
+  ws.on("message", (d) => {
+    const m = JSON.parse(d);
+    waiting.length ? waiting.shift()(m) : queue.push(m);
+  });
+  ws.next = () => (queue.length ? Promise.resolve(queue.shift()) : new Promise((r, x) => {
+    waiting.push(r);
+    setTimeout(() => x(new Error("no message within 2 s")), 2000);
+  }));
+  ws.closed = new Promise((r) => ws.on("close", (code) => r(code)));
+  ws.json = (m) => ws.send(JSON.stringify(m));
+  return ws;
+}
+const nothingFor = (ws, ms = 300) => new Promise((r, x) => {
+  ws.once("message", (d) => x(new Error(`unexpected message ${d}`)));
+  setTimeout(r, ms);
+});
+
+// A board gets a 4-letter code and the phone link.
+const a = open("role=board");
+const code = await a.next();
+assert.equal(code.t, "code");
+assert.match(code.code, /^[A-HJ-NP-Z]{4}$/);
+assert.ok(code.url.endsWith(`/j/${code.code}`));
+
+// A wrong code is refused.
+const stray = open("role=phone&code=ZZZZ");
+assert.deepEqual(await stray.next(), { t: "status", board: "gone" });
+assert.equal(await stray.closed, 4404);
+
+// A phone joins with hello; the board hears who joined and what it can do.
+const p1 = open(`role=phone&code=${code.code}`);
+await new Promise((r) => p1.on("open", r));
+p1.json({ t: "hello", caps: ["motion", "buzz", "made-up"], kind: "android" });
+assert.deepEqual(await a.next(), { t: "joined", phone: "1", caps: ["motion", "buzz"], kind: "android" });
+assert.deepEqual(await p1.next(), { t: "status", board: "live", phone: "1" });
+
+// Motion reaches the board, tagged with the phone; the phone can't fake its number.
+p1.json({ t: "motion", phone: "7", seq: 0, ms: 5, ax: 0, ay: 9.8, az: 0, beta: 10, gamma: -5 });
+assert.deepEqual(await a.next(), { t: "motion", phone: "1", seq: 0, ms: 5, ax: 0, ay: 9.8, az: 0, beta: 10, gamma: -5 });
+
+// The board buzzes its phone.
+a.json({ t: "buzz", phone: "1", ms: 300 });
+assert.deepEqual(await p1.next(), { t: "buzz", phone: "1", ms: 300 });
+
+// Rule 1: a second board's phone 1 is never reached by the first board.
+const b = open("role=board");
+const codeB = await b.next();
+const q1 = open(`role=phone&code=${codeB.code}`);
+await new Promise((r) => q1.on("open", r));
+q1.json({ t: "hello", caps: ["screen"], kind: "iphone" });
+await b.next();
+await q1.next();
+a.json({ t: "screen", phone: "1", text: "only for A's phone" });
+assert.equal((await p1.next()).text, "only for A's phone");
+await nothingFor(q1);
+// and phones can't send board-only messages, or anything before hello
+p1.json({ t: "buzz", phone: "1", ms: 5 });
+await nothingFor(a);
+
+assert.deepEqual(status(), { live: true, phones: 2 });
+
+// A phone leaving is reported; a board leaving tells its phones.
+p1.close();
+assert.deepEqual(await a.next(), { t: "left", phone: "1", reason: "closed" });
+b.close();
+assert.deepEqual(await q1.next(), { t: "status", board: "gone" });
+a.close();
+await Promise.all([a.closed, b.closed]);
+await new Promise((r) => setTimeout(r, 50));
+assert.deepEqual(status(), { live: false, phones: 0 });
+
+console.log("relay-check: all passed");
+server.close();
+process.exit(0);
