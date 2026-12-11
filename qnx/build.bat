@@ -7,4 +7,5 @@ if not exist out mkdir out
 set CC=qcc -Vgcc_ntox86_64 -Wall -O2
 %CC% -o out\hello hello.c || exit /b 1
 %CC% -o out\wstest wstest.c ws.c -lssl -lcrypto -lsocket || exit /b 1
-echo built qnx\out\hello qnx\out\wstest
+%CC% -o out\byodd byodd.c ws.c -lssl -lcrypto -lsocket || exit /b 1
+echo built qnx\out\hello qnx\out\wstest qnx\out\byodd

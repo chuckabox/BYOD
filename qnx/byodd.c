@@ -1,0 +1,257 @@
+// byodd: the BYOD resource manager. Joins the relay as a board and serves each phone that pairs as files:
+//   /dev/phone/pair         read: the pairing code and the link to open on a phone
+//   /dev/phone/<n>/tilt     read: "beta gamma" in degrees, the latest sample
+//   /dev/phone/<n>/buzz     write: milliseconds to vibrate (1 to 2000)
+//   /dev/phone/<n>/screen   write: text to show on the phone
+// A phone that left, or sent nothing for -t ms, reads as gone (EHOSTDOWN), never as old numbers (CLAUDE.md rule 2).
+//
+//   byodd [-t ms] [-c ca.pem] ws://192.168.56.1:3000      (or wss://<site>)
+// One thread: the relay's socket is attached to the same dispatch loop as the file messages, so nothing is shared
+// between threads.
+#define RESMGR_OCB_T struct _iofunc_ocb // our handlers take the iofunc OCB, not void *
+struct _iofunc_ocb;
+#include "ws.h"
+#include <errno.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+#include <sys/dispatch.h>
+#include <sys/iofunc.h>
+#include <sys/neutrino.h>
+
+#define MAX_PHONES 32 // ponytail: ids are never reused within a run; restart byodd after 32 joins
+
+enum kind { PAIR, TILT, BUZZ, SCREEN };
+
+struct file {
+    iofunc_attr_t attr; // first, so the library's attr pointer is also ours
+    enum kind kind;
+    struct phone *phone;
+};
+
+struct phone {
+    int id; // 0: slot unused
+    int live;
+    int has_tilt;
+    double beta, gamma;
+    uint64_t last_ms;
+    struct file tilt, buzz, screen;
+};
+
+static ws_t ws;
+static dispatch_t *dpp;
+static resmgr_connect_funcs_t connect_funcs;
+static resmgr_io_funcs_t io_funcs;
+static struct file pair_file;
+static struct phone phones[MAX_PHONES + 1];
+static char pair_text[512] = "waiting for the relay\n";
+static unsigned timeout_ms = 1500; // a calibration knob: how long silence means a phone is gone
+
+static uint64_t now_ms(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (uint64_t)t.tv_sec * 1000 + (uint64_t)t.tv_nsec / 1000000;
+}
+
+// The relay's messages come from JSON.stringify: no spaces, and a key starts right after '{' or ','.
+// Requiring that stops a quoted "phone": inside some string value from matching.
+static const char *field(const char *json, const char *key) {
+    char pat[32];
+    snprintf(pat, sizeof pat, "\"%s\":", key);
+    for (const char *p = strstr(json, pat); p; p = strstr(p + 1, pat))
+        if (p > json && (p[-1] == '{' || p[-1] == ',')) return p + strlen(pat);
+    return NULL;
+}
+
+static int str_field(const char *json, const char *key, char *out, size_t cap) {
+    const char *p = field(json, key);
+    if (!p || *p != '"') return -1;
+    size_t n = strcspn(++p, "\"");
+    if (n >= cap) return -1;
+    memcpy(out, p, n);
+    out[n] = 0;
+    return 0;
+}
+
+static int num_field(const char *json, const char *key, double *out) {
+    const char *p = field(json, key);
+    char *end;
+    if (!p) return -1;
+    *out = strtod(p, &end);
+    return end == p ? -1 : 0;
+}
+
+static struct phone *phone_of(const char *json) {
+    char id[8];
+    if (str_field(json, "phone", id, sizeof id)) return NULL;
+    int n = atoi(id);
+    return n >= 1 && n <= MAX_PHONES && phones[n].id ? &phones[n] : NULL;
+}
+
+static int fresh(const struct phone *p) { return p->live && now_ms() - p->last_ms <= timeout_ms; }
+
+static void attach(struct file *f, enum kind kind, struct phone *p, const char *path, mode_t mode) {
+    iofunc_attr_init(&f->attr, S_IFNAM | mode, NULL, NULL);
+    f->kind = kind;
+    f->phone = p;
+    if (resmgr_attach(dpp, NULL, path, _FTYPE_ANY, 0, &connect_funcs, &io_funcs, &f->attr) == -1)
+        fprintf(stderr, "byodd: can't attach %s: %s\n", path, strerror(errno));
+}
+
+static void on_message(const char *m) {
+    char t[16];
+    if (str_field(m, "t", t, sizeof t)) return;
+    struct phone *p = phone_of(m);
+    if (!strcmp(t, "code")) {
+        char code[8], url[256];
+        if (!str_field(m, "code", code, sizeof code) && !str_field(m, "url", url, sizeof url)) {
+            snprintf(pair_text, sizeof pair_text, "code %s\nopen %s on a phone\n", code, url);
+            printf("%s", pair_text);
+        }
+    } else if (!strcmp(t, "joined")) {
+        char id[8], path[64];
+        if (str_field(m, "phone", id, sizeof id)) return;
+        int n = atoi(id);
+        if (n < 1 || n > MAX_PHONES || phones[n].id) return;
+        p = &phones[n];
+        p->id = n;
+        p->live = 1;
+        p->last_ms = now_ms();
+        snprintf(path, sizeof path, "/dev/phone/%d/tilt", n);
+        attach(&p->tilt, TILT, p, path, 0444);
+        snprintf(path, sizeof path, "/dev/phone/%d/buzz", n);
+        attach(&p->buzz, BUZZ, p, path, 0222);
+        snprintf(path, sizeof path, "/dev/phone/%d/screen", n);
+        attach(&p->screen, SCREEN, p, path, 0222);
+        printf("phone %d joined\n", n);
+    } else if (!p) {
+        return;
+    } else if (!strcmp(t, "left")) {
+        p->live = 0;
+        printf("phone %d left\n", p->id);
+    } else if (!strcmp(t, "motion")) {
+        if (!num_field(m, "beta", &p->beta) && !num_field(m, "gamma", &p->gamma)) p->has_tilt = 1;
+        p->last_ms = now_ms();
+    } else {
+        p->last_ms = now_ms(); // any message from the phone shows it's still there
+    }
+    fflush(stdout);
+}
+
+static int on_relay(select_context_t *ctp, int fd, unsigned flags, void *handle) {
+    char buf[4096];
+    do {
+        if (ws_recv(&ws, buf, sizeof buf) < 0) {
+            // ponytail: no reconnect yet; the phones' links die with this board anyway
+            fprintf(stderr, "byodd: lost the relay\n");
+            exit(1);
+        }
+        on_message(buf);
+    } while (ws.ssl && SSL_pending(ws.ssl) > 0); // TLS may hold whole messages the socket no longer signals
+    return 0;
+}
+
+static int reply_text(resmgr_context_t *ctp, io_read_t *msg, iofunc_ocb_t *ocb, const char *text) {
+    if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
+    size_t len = strlen(text), off = (size_t)ocb->offset;
+    size_t n = off < len ? len - off : 0;
+    if (n > msg->i.nbytes) n = msg->i.nbytes;
+    ocb->offset += n;
+    MsgReply(ctp->rcvid, (long)n, text + off, n);
+    return _RESMGR_NOREPLY;
+}
+
+static int io_read(resmgr_context_t *ctp, io_read_t *msg, iofunc_ocb_t *ocb) {
+    int sts = iofunc_read_verify(ctp, msg, ocb, NULL);
+    if (sts != EOK) return sts;
+    struct file *f = (struct file *)ocb->attr;
+    if (f->kind == PAIR) return reply_text(ctp, msg, ocb, pair_text);
+    if (f->kind != TILT) return EBADF;
+    if (!fresh(f->phone) || !f->phone->has_tilt) return EHOSTDOWN;
+    // Each open gets the sample as it was at its first read, so a slow reader never sees a line change mid-read.
+    static char line[64];
+    if (ocb->offset == 0) snprintf(line, sizeof line, "%.1f %.1f\n", f->phone->beta, f->phone->gamma);
+    return reply_text(ctp, msg, ocb, line);
+}
+
+// Escapes text for a JSON string value. Returns 0, or -1 if it doesn't fit.
+static int json_str(char *out, size_t cap, const char *in, size_t n) {
+    size_t o = 0;
+    for (size_t i = 0; i < n; i++) {
+        unsigned char c = (unsigned char)in[i];
+        const char *esc = c == '"' ? "\\\"" : c == '\\' ? "\\\\" : c == '\n' ? "\\n" : NULL;
+        if (!esc && c < 0x20) continue; // other control characters mean nothing on a phone screen
+        size_t k = esc ? strlen(esc) : 1;
+        if (o + k >= cap) return -1;
+        if (esc) memcpy(out + o, esc, k);
+        else out[o] = (char)c;
+        o += k;
+    }
+    out[o] = 0;
+    return 0;
+}
+
+static int io_write(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb) {
+    int sts = iofunc_write_verify(ctp, msg, ocb, NULL);
+    if (sts != EOK) return sts;
+    if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
+    struct file *f = (struct file *)ocb->attr;
+    size_t n = _IO_WRITE_GET_NBYTES(msg);
+    char data[8 * 33 + 1]; // the screen holds 8 lines of 32 characters
+    if (n >= sizeof data) return EFBIG;
+    if (resmgr_msgget(ctp, data, n, sizeof msg->i) == -1) return errno;
+    data[n] = 0;
+    if (!f->phone->live) return EHOSTDOWN;
+
+    char out[1024];
+    if (f->kind == BUZZ) {
+        long ms = strtol(data, NULL, 10);
+        if (ms < 1 || ms > 2000) return EINVAL;
+        snprintf(out, sizeof out, "{\"t\":\"buzz\",\"phone\":\"%d\",\"ms\":%ld}", f->phone->id, ms);
+    } else if (f->kind == SCREEN) {
+        char text[sizeof data * 2];
+        if (n && data[n - 1] == '\n') data[n - 1] = 0; // echo adds one
+        if (json_str(text, sizeof text, data, strlen(data))) return EFBIG;
+        snprintf(out, sizeof out, "{\"t\":\"screen\",\"phone\":\"%d\",\"text\":\"%s\"}", f->phone->id, text);
+    } else {
+        return EBADF;
+    }
+    if (ws_send(&ws, out)) return EIO;
+    _IO_SET_WRITE_NBYTES(ctp, n);
+    return EOK;
+}
+
+int main(int argc, char **argv) {
+    const char *ca = getenv("BYOD_CA") ? getenv("BYOD_CA") : "/data/byod/ca.pem";
+    int opt;
+    while ((opt = getopt(argc, argv, "t:c:")) != -1) {
+        if (opt == 't') timeout_ms = (unsigned)atoi(optarg);
+        else if (opt == 'c') ca = optarg;
+        else return 2;
+    }
+    if (optind >= argc) {
+        fprintf(stderr, "usage: byodd [-t ms] [-c ca.pem] ws://host:port | wss://host\n");
+        return 2;
+    }
+    char url[512];
+    snprintf(url, sizeof url, "%s/ws?role=board", argv[optind]);
+    if (ws_open(&ws, url, ca)) return 1;
+
+    if (!(dpp = dispatch_create())) { perror("byodd: dispatch_create"); return 1; }
+    iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &connect_funcs, _RESMGR_IO_NFUNCS, &io_funcs);
+    io_funcs.read = io_read;
+    io_funcs.write = io_write;
+    attach(&pair_file, PAIR, NULL, "/dev/phone/pair", 0444);
+    if (select_attach(dpp, NULL, ws.fd, SELECT_FLAG_READ | SELECT_FLAG_REARM, on_relay, NULL) == -1) {
+        perror("byodd: select_attach");
+        return 1;
+    }
+    dispatch_context_t *ctp = dispatch_context_alloc(dpp);
+    for (;;) {
+        if (!(ctp = dispatch_block(ctp))) { perror("byodd: dispatch_block"); return 1; }
+        dispatch_handler(ctp);
+    }
+}
