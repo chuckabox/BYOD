@@ -13,6 +13,7 @@ ws.on("message", (d) => {
   if (m.t === "code") console.log(`Open on the phone: ${m.url}`);
   if (m.t === "joined") { phones.add(m.phone); console.log(`phone ${m.phone} joined (${m.kind}): ${m.caps.join(", ")}`); }
   if (m.t === "left") { phones.delete(m.phone); console.log(`phone ${m.phone} left (${m.reason})`); }
+  if (m.t === "button") console.log(`phone ${m.phone} button ${m.id} ${m.down ? "down" : "up"}`);
   if (m.t === "motion" && Date.now() - last > 250) {
     last = Date.now();
     console.log(`phone ${m.phone} tilt ${m.beta.toFixed(0)} ${m.gamma.toFixed(0)}`);

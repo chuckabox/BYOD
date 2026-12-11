@@ -1,10 +1,11 @@
-// The phone page at /j/<code>: joins the QNX board with that code, streams motion, and buzzes or shows text on
-// command. Thin on purpose (PLAN piece 4); buttons, torch and sound arrive in piece 9, the look in piece 8.
+// The phone page at /j/<code>: joins the QNX board with that code, streams motion and the a to d buttons, and
+// buzzes or shows text on command. The look is DESIGN.md's spec sheet. Torch and sound arrive in piece 9.
 import { useEffect, useRef, useState } from "react";
-import type { Cap, Hello, Motion, ToPhone } from "../protocol.ts";
+import type { Button, Cap, Hello, Motion, ToPhone } from "../protocol.ts";
 
 type Stage = "ready" | "joining" | "live" | "gone";
 const SEND_EVERY_MS = 33; // about 30 a second
+const KEYS = ["A", "B", "C", "D"] as const;
 
 const kind = (): Hello["kind"] =>
   /iPhone|iPad/.test(navigator.userAgent) ? "iphone" : /Android/.test(navigator.userAgent) ? "android" : "other";
@@ -14,6 +15,7 @@ export function Phone({ code }: { code: string }) {
   const [phone, setPhone] = useState<string>();
   const [text, setText] = useState("");
   const [tilt, setTilt] = useState<{ beta: number; gamma: number }>();
+  const [down, setDown] = useState<string>();
   const [buzzing, setBuzzing] = useState(false);
   const ws = useRef<WebSocket>(null);
   const stop = useRef<() => void>(null);
@@ -25,7 +27,7 @@ export function Phone({ code }: { code: string }) {
     // iPhone asks permission for motion, and only from a tap.
     const motionPermission = (DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
     const motionOk = motionPermission ? (await motionPermission().catch(() => "denied")) === "granted" : "DeviceMotionEvent" in window;
-    const caps: Cap[] = ["screen"];
+    const caps: Cap[] = ["screen", "buttons"];
     if (motionOk) caps.push("motion");
     if ("vibrate" in navigator) caps.push("buzz");
 
@@ -86,23 +88,76 @@ export function Phone({ code }: { code: string }) {
     };
   }
 
+  function press(id: (typeof KEYS)[number], isDown: boolean) {
+    setDown(isDown ? id : undefined);
+    const b: Button = { t: "button", id, down: isDown };
+    if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(b));
+  }
+
+  const live = stage === "live";
+  const where = phone ? `phone ${phone} on ${code.toLowerCase()}` : code.toLowerCase();
+
   return (
-    <main className={buzzing ? "buzzing" : undefined}>
-      <h1>BYOD</h1>
-      <p>Board <strong>{code}</strong>{phone && <> · you're phone {phone}</>}</p>
-      {stage === "ready" && <button onClick={join}>Join as a device</button>}
-      {stage === "joining" && <p aria-live="polite">Joining...</p>}
-      {stage === "gone" && (
+    <main className={`pp${buzzing ? " buzzing" : ""}`}>
+      <header className="pp-bar">
+        <b>byod</b>
+        <span>{where}</span>
+        {(live || stage === "gone") && (
+          <span className={live ? "pp-state live" : "pp-state"}><i aria-hidden="true" />{live ? "live" : "QNX gone"}</span>
+        )}
+      </header>
+
+      {(stage === "ready" || stage === "joining") && (
         <>
-          <p aria-live="polite">The board isn't there. Check QNX is running, then try again.</p>
-          <button onClick={join}>Try again</button>
+          <h1 className="pp-title">be the board<br /><b>for this QNX.</b></h1>
+          <table className="pp-table">
+            <tbody>
+              <tr><th>reads</th><td>tilt, four buttons</td></tr>
+              <tr><th>writes</th><td>this screen, buzz</td></tr>
+              <tr><th>keeps</th><td>nothing. close the page to leave</td></tr>
+            </tbody>
+          </table>
+          <div className="pp-go">
+            <button onClick={join} disabled={stage === "joining"}>{stage === "joining" ? "joining" : "join as a board"}</button>
+            <p>motion needs one tap to allow it</p>
+          </div>
         </>
       )}
-      {stage === "live" && (
+
+      {live && (
         <>
-          <p aria-live="polite">Joined. QNX can read you now: tilt the phone.</p>
-          <p>{tilt ? `tilt ${tilt.beta.toFixed(0)}° ${tilt.gamma.toFixed(0)}°` : "No motion yet (desktop browsers have none)."}</p>
-          {text && <pre className="screen">{text}</pre>}
+          <p className="pp-label">screen</p>
+          <pre className="pp-sheet">{text || "nothing from QNX yet"}</pre>
+          <p className="pp-label">buttons</p>
+          <div className="pp-keys">
+            {KEYS.map((k) => (
+              <button
+                key={k}
+                className={down === k ? "down" : undefined}
+                onPointerDown={() => press(k, true)}
+                onPointerUp={() => press(k, false)}
+                onPointerLeave={() => down === k && press(k, false)}
+              >
+                {k.toLowerCase()}
+              </button>
+            ))}
+          </div>
+          <footer className="pp-foot">
+            <span>{tilt ? `tilt ${tilt.beta.toFixed(0)} ${tilt.gamma.toFixed(0)}` : "no motion here"}</span>
+            <span>keep this page open</span>
+          </footer>
+        </>
+      )}
+
+      {stage === "gone" && (
+        <>
+          {text && <><p className="pp-label">screen, last seen</p><pre className="pp-sheet stale">{text}</pre></>}
+          <p className="pp-msg" aria-live="polite">
+            {phone ? "The QNX you joined has stopped. Its last screen is greyed out so it's never taken for live." : "There's no QNX with this code right now. Check it's running, then try again."}
+          </p>
+          <div className="pp-go">
+            <button onClick={join}>try again</button>
+          </div>
         </>
       )}
     </main>
