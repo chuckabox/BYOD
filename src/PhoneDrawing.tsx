@@ -18,8 +18,8 @@ export function PhoneDrawing({ pressed = "" }: { pressed?: string }) {
       <rect x="2.5" y="2.5" width="393" height="815" rx="63.5" fill="none" stroke="#55575d" strokeWidth="1.5" />
       <rect x="16" y="16" width="366" height="788" rx="50" fill="#d5d7d8" />
       <circle cx="199" cy="44" r="9" fill="#050506" />
-      <text x="42" y="104" fontFamily={F} fontWeight="700" fontSize="24" fill="#161718">byod</text>
-      <text x="104" y="104" fontFamily={F} fontSize="20" fill="#4b4e52">phone 1</text>
+      <text x="42" y="104" fontFamily={F} fontWeight="700" fontSize="24" fill="#161718">BYOD</text>
+      <text x="122" y="104" fontFamily={F} fontSize="20" fill="#4b4e52">phone 1</text>
       <circle cx="318" cy="97" r="7" fill="#ff5a1f" />
       <text x="332" y="104" fontFamily={F} fontWeight="700" fontSize="18" fill="#161718">live</text>
       <line x1="42" y1="124" x2="358" y2="124" stroke="#8e9195" />

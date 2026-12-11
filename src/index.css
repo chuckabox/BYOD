@@ -16,10 +16,11 @@
   background: var(--ground);
 }
 * { box-sizing: border-box; }
-body { margin: 0; }
+body { margin: 0; -webkit-font-smoothing: antialiased; }
 h1, h2, p, pre, table { margin: 0; }
 ::selection { background: var(--signal); color: var(--ink); }
 a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+p { text-wrap: pretty; }
 a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
 code, pre { font-family: var(--mono); font-weight: 400; }
 
@@ -51,7 +52,7 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .join h2 { font-weight: 500; font-size: clamp(2rem, 1.2rem + 2vw, 4rem); letter-spacing: -0.02em; line-height: 1.05; text-wrap: balance; }
 .join h2 b { font-weight: 800; }
 .join > div > p { margin-top: 0.8rem; max-width: 52ch; }
-.state { display: flex; gap: 0.6rem; align-items: center; font-weight: 700; white-space: nowrap; }
+.state { display: flex; gap: 0.6rem; align-items: center; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .state i { width: 0.7em; height: 0.7em; border-radius: 50%; border: 1.5px solid var(--ink); }
 .state.live i { background: var(--signal); border-color: var(--signal); }
 
@@ -98,7 +99,9 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .pp-table th, .pp-table td { text-align: left; vertical-align: top; padding: 0.7rem 0; border-top: 1px solid var(--line); }
 .pp-table th { width: 6.5rem; font-weight: 700; }
 .pp-go { margin-top: auto; padding-top: 2rem; display: grid; gap: 0.6rem; text-align: center; }
-.pp-go button { height: 4.4rem; border: 0; border-radius: 14px; background: var(--ink); color: var(--ground); font: inherit; font-size: 1.35rem; cursor: pointer; }
+.pp-go button { height: 4.4rem; border: 0; border-radius: 14px; background: var(--ink); color: var(--ground); font: inherit; font-size: 1.35rem; cursor: pointer; transition: transform 120ms ease-out, background-color 120ms ease-out; }
+.pp-go button:hover:not(:disabled) { background: #2a2c2e; }
+.pp-go button:active:not(:disabled) { transform: scale(0.96); }
 .pp-go button:disabled { opacity: 0.6; cursor: progress; }
 .pp-go p { font-size: 0.85em; color: var(--soft); }
 .pp-label { font-size: 0.9em; color: var(--soft); margin: 1.1rem 0 0.5rem; }
@@ -108,7 +111,7 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .pp-keys button { height: 7.2rem; border: 0; border-radius: 18px; background: var(--key); color: var(--ink); font: inherit; font-weight: 500; font-size: 3rem; touch-action: manipulation; user-select: none; cursor: pointer;
   box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 8px 18px rgba(0,0,0,.12); transition: transform 80ms ease-out, box-shadow 80ms ease-out; }
 .pp-keys button.down { background: var(--signal); transform: translateY(2px); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
-.pp-foot { margin-top: auto; padding-top: 0.9rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9em; color: var(--soft); white-space: nowrap; }
+.pp-foot { margin-top: auto; padding-top: 0.9rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9em; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pp-msg { margin-top: 1.4rem; font-size: 1.15em; line-height: 1.35; }
 .buzzing { outline: 0.5rem solid var(--signal); outline-offset: -0.5rem; }
-@media (prefers-reduced-motion: reduce) { .pp-keys button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pp-keys button, .pp-go button { transition: none; } }

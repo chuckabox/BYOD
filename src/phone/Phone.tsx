@@ -100,7 +100,7 @@ export function Phone({ code }: { code: string }) {
   return (
     <main className={`pp${buzzing ? " buzzing" : ""}`}>
       <header className="pp-bar">
-        <b>byod</b>
+        <b>BYOD</b>
         <span>{where}</span>
         {(live || stage === "gone") && (
           <span className={live ? "pp-state live" : "pp-state"}><i aria-hidden="true" />{live ? "live" : "QNX gone"}</span>
@@ -114,12 +114,12 @@ export function Phone({ code }: { code: string }) {
             <tbody>
               <tr><th>reads</th><td>tilt, four buttons</td></tr>
               <tr><th>writes</th><td>this screen, buzz</td></tr>
-              <tr><th>keeps</th><td>nothing. close the page to leave</td></tr>
+              <tr><th>keeps</th><td>nothing, and you leave by closing the page</td></tr>
             </tbody>
           </table>
           <div className="pp-go">
             <button onClick={join} disabled={stage === "joining"}>{stage === "joining" ? "joining" : "join as a board"}</button>
-            <p>motion needs one tap to allow it</p>
+            <p>your phone may ask once to allow motion</p>
           </div>
         </>
       )}
@@ -143,7 +143,7 @@ export function Phone({ code }: { code: string }) {
             ))}
           </div>
           <footer className="pp-foot">
-            <span>{tilt ? `tilt ${tilt.beta.toFixed(0)} ${tilt.gamma.toFixed(0)}` : "no motion here"}</span>
+            <span>{tilt ? `tilt ${tilt.beta.toFixed(0)} ${tilt.gamma.toFixed(0)}` : "this phone sends no tilt"}</span>
             <span>keep this page open</span>
           </footer>
         </>
