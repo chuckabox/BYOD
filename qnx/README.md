@@ -24,6 +24,20 @@ The key path must be relative and the key must have no passphrase, or root login
 changing an option, rebuild with `--clean` (`--build` reuses old files). To stop the VM:
 `VBoxManage controlvm byod poweroff`.
 
+4. Give the VM internet (it starts with only a network to the PC), with the VM off, then start it again:
+
+```
+VBoxManage modifyvm byod --nic2 nat --nictype2 virtio
+VBoxManage startvm byod --type headless
+```
+
+5. The image has no CA certificates, so copy a bundle for wss (Git for Windows ships one):
+
+```
+ssh -i local\byod_key root@<ip> mkdir -p /data/byod
+scp -i local\byod_key "C:\Program Files\Git\mingw64\etc\ssl\certs\ca-bundle.crt" root@<ip>:/data/byod/ca.pem
+```
+
 ## Build and run
 
 ```
@@ -33,3 +47,17 @@ ssh -i %USERPROFILE%\qnx-vm\local\byod_key root@<ip> /tmp/hello
 ```
 
 It prints `hello from QNX 8.0.0 on x86pc`.
+
+## Reach the relay
+
+`ws.c` is a small WebSocket client: `ws://`, or `wss://` over QNX's OpenSSL 3 with the certificate and host checked
+against `/data/byod/ca.pem` (or `$BYOD_CA`). `wstest` tries it. With `npm start` running on the PC:
+
+```
+ssh -i %USERPROFILE%\qnx-vm\local\byod_key root@<ip>
+/data/byod/wstest "ws://192.168.56.1:3000/ws?role=board"
+/data/byod/wstest wss://echo.websocket.org/ "hello from QNX"
+```
+
+The first prints the board's code and phone link, and writes "hello from QNX" on any phone that joins with it. The
+second prints the echo.
