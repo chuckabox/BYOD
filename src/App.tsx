@@ -29,7 +29,7 @@ export function App() {
 
   return (
     <main>
-      <h1>App name</h1>
+      <h1>BYOD</h1>
       <p className="status">{online === null ? "Checking the AI..." : online ? "AI online" : "Offline mode"}</p>
       <form onSubmit={ask} style={{ display: "grid", gap: "0.5rem" }}>
         <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Ask something" aria-label="Prompt" />

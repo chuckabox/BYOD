@@ -1,6 +1,6 @@
-![<Project name>: <what's on screen in this shot>](submission/shots/hero.png)
+![BYOD: <what's on screen in this shot>](submission/shots/hero.png)
 
-# <Project name>
+# BYOD
 
 <One line: what it does and for whom.>
 
