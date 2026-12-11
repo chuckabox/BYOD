@@ -1,5 +1,5 @@
 // The site's drawing of a phone running the BYOD page (DESIGN.md, "The surfaces"). Illustration only.
-const F = "Host Grotesk, sans-serif";
+const F = "Chivo, sans-serif";
 const KEYS = [["a", 42, 422], ["b", 210, 422], ["c", 42, 562], ["d", 210, 562]] as const;
 
 export function PhoneDrawing({ pressed = "" }: { pressed?: string }) {
@@ -25,7 +25,7 @@ export function PhoneDrawing({ pressed = "" }: { pressed?: string }) {
       <line x1="42" y1="124" x2="358" y2="124" stroke="#8e9195" />
       <text x="42" y="158" fontFamily={F} fontSize="17" fill="#4b4e52">screen</text>
       <rect x="42" y="172" width="316" height="196" rx="10" fill="#f3f3f1" />
-      <text fontFamily="JetBrains Mono, monospace" fontSize="20" fill="#161718">
+      <text fontFamily="Chivo Mono, monospace" fontSize="20" fill="#161718">
         <tspan x="60" y="212">hello from QNX</tspan><tspan x="60" y="242">tilt to steer the</tspan>
         <tspan x="60" y="272">cursor, tap a to</tspan><tspan x="60" y="302">fire</tspan>
       </text>
@@ -37,7 +37,7 @@ export function PhoneDrawing({ pressed = "" }: { pressed?: string }) {
           <g key={l}>
             <rect x={x} y={y + dy} width="148" height="118" rx="20" fill="#000" opacity=".1" filter="url(#pd-soft)" />
             <rect x={x} y={y + dy} width="148" height="118" rx="20" fill={on ? "#ff5a1f" : "#eeeeec"} />
-            <text x={x + 74} y={y + dy + 76} textAnchor="middle" fontFamily={F} fontSize="50" fill="#161718">{l}</text>
+            <text x={x + 74} y={y + dy + 76} textAnchor="middle" fontFamily={F} fontWeight="500" fontSize="50" fill="#161718">{l}</text>
           </g>
         );
       })}

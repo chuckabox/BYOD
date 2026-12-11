@@ -1,17 +1,17 @@
 /* The spec sheet (DESIGN.md). Tokens there; text scales with the screen and still follows browser zoom. */
-@font-face { font-family: "Host Grotesk"; font-weight: 300 700; font-display: swap; src: url("/fonts/host-grotesk-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Host Grotesk"; font-weight: 300 700; font-display: swap; src: url("/fonts/host-grotesk-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: "JetBrains Mono"; font-weight: 400 600; font-display: swap; src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "JetBrains Mono"; font-weight: 400 600; font-display: swap; src: url("/fonts/jetbrains-mono-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Chivo"; font-weight: 400 800; font-display: swap; src: url("/fonts/chivo-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Chivo"; font-weight: 400 800; font-display: swap; src: url("/fonts/chivo-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Chivo Mono"; font-weight: 400 600; font-display: swap; src: url("/fonts/chivo-mono-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Chivo Mono"; font-weight: 400 600; font-display: swap; src: url("/fonts/chivo-mono-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
 :root {
   --ground: #d5d7d8; --sheet: #f3f3f1; --key: #eeeeec;
   --ink: #161718; --soft: #4b4e52; --line: #8e9195; --stale: #66696e;
   --signal: #ff5a1f; --signal-text: #9e3008;
-  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --mono: "Chivo Mono", ui-monospace, monospace;
   --pad: clamp(1.25rem, 0.5rem + 3vw, 3.5rem);
   color-scheme: light;
-  font: 500 clamp(1.05rem, 0.92rem + 0.4vw, 1.65rem)/1.45 "Host Grotesk", system-ui, sans-serif;
+  font: 500 clamp(1.05rem, 0.92rem + 0.4vw, 1.65rem)/1.45 "Chivo", system-ui, sans-serif;
   color: var(--ink);
   background: var(--ground);
 }
@@ -24,15 +24,15 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-o
 code, pre { font-family: var(--mono); font-weight: 400; }
 
 /* nav */
-.nav { display: flex; gap: clamp(1.5rem, 1rem + 2vw, 3.5rem); align-items: baseline; padding: 1.6rem var(--pad); font-weight: 300; }
+.nav { display: flex; gap: clamp(1.5rem, 1rem + 2vw, 3.5rem); align-items: baseline; padding: 1.6rem var(--pad); font-weight: 500; }
 .nav a { text-decoration: none; font-size: 1.05em; }
-.nav a small { display: block; font-size: 0.68em; color: var(--soft); font-weight: 400; }
+.nav a small { display: block; font-size: 0.7em; color: var(--soft); font-weight: 500; }
 .nav a:hover { text-decoration: underline; }
 .nav .brand { font-weight: 700; font-size: 1.25em; letter-spacing: -0.01em; margin-right: auto; }
 
 /* hero: the drawn phone with its callouts */
 .stage { padding: 0 var(--pad) clamp(3rem, 2rem + 4vw, 6rem); }
-.stage h1 { text-align: center; font-weight: 300; font-size: clamp(2.4rem, 1.2rem + 3vw, 6rem); letter-spacing: -0.02em; line-height: 1.05; text-wrap: balance; }
+.stage h1 { text-align: center; font-weight: 600; font-size: clamp(2.4rem, 1.2rem + 3vw, 6rem); letter-spacing: -0.02em; line-height: 1.05; text-wrap: balance; }
 .anatomy { display: grid; grid-template-columns: 1fr clamp(14rem, 8rem + 14vw, 36rem) 1fr; align-items: center; margin-top: clamp(1.5rem, 1rem + 2vw, 3.5rem); }
 .drawn { transform: rotate(-9deg); filter: drop-shadow(0 40px 50px rgba(0,0,0,.28)) drop-shadow(0 6px 10px rgba(0,0,0,.2)); }
 .drawn svg { display: block; width: 100%; height: auto; }
@@ -48,8 +48,8 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 
 /* join strip */
 .join { margin: 0 var(--pad); padding: clamp(2rem, 1rem + 2vw, 3rem) 0; border-block: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 2rem 4rem; align-items: end; }
-.join h2 { font-weight: 300; font-size: clamp(2rem, 1.2rem + 2vw, 4rem); letter-spacing: -0.02em; line-height: 1.05; text-wrap: balance; }
-.join h2 b { font-weight: 700; }
+.join h2 { font-weight: 500; font-size: clamp(2rem, 1.2rem + 2vw, 4rem); letter-spacing: -0.02em; line-height: 1.05; text-wrap: balance; }
+.join h2 b { font-weight: 800; }
 .join > div > p { margin-top: 0.8rem; max-width: 52ch; }
 .state { display: flex; gap: 0.6rem; align-items: center; font-weight: 700; white-space: nowrap; }
 .state i { width: 0.7em; height: 0.7em; border-radius: 50%; border: 1.5px solid var(--ink); }
@@ -57,7 +57,7 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 
 /* spec table */
 .specs, .first { display: grid; grid-template-columns: minmax(14rem, 26rem) 1fr; gap: 2rem clamp(2rem, 1rem + 4vw, 5rem); padding: clamp(4rem, 2rem + 5vw, 8.5rem) var(--pad) 0; }
-.specs h2, .first h2 { font-weight: 300; font-size: clamp(2.2rem, 1.5rem + 1.8vw, 3.5rem); letter-spacing: -0.02em; line-height: 1; }
+.specs h2, .first h2 { font-weight: 600; font-size: clamp(2.2rem, 1.5rem + 1.8vw, 3.5rem); letter-spacing: -0.02em; line-height: 1; }
 .specs h2 + p { margin-top: 1rem; max-width: 30ch; }
 .specs table { width: 100%; border-collapse: collapse; }
 .specs th, .specs td { text-align: left; vertical-align: top; padding: 1.1rem 0; border-top: 1px solid var(--line); }
@@ -92,8 +92,8 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .pp-state { margin-left: auto; flex: none; display: flex; gap: 0.45rem; align-items: center; font-weight: 700; color: var(--ink) !important; }
 .pp-state i { width: 0.65em; height: 0.65em; border-radius: 50%; border: 1.5px solid var(--ink); }
 .pp-state.live i { background: var(--signal); border-color: var(--signal); }
-.pp-title { font-weight: 300; font-size: clamp(2.6rem, 2rem + 4vw, 3.4rem); line-height: 1.02; letter-spacing: -0.02em; margin-top: 3.5rem; }
-.pp-title b { font-weight: 700; }
+.pp-title { font-weight: 500; font-size: clamp(2.6rem, 2rem + 4vw, 3.4rem); line-height: 1.02; letter-spacing: -0.02em; margin-top: 3.5rem; }
+.pp-title b { font-weight: 800; }
 .pp-table { width: 100%; border-collapse: collapse; margin-top: 1.8rem; font-size: 0.95em; }
 .pp-table th, .pp-table td { text-align: left; vertical-align: top; padding: 0.7rem 0; border-top: 1px solid var(--line); }
 .pp-table th { width: 6.5rem; font-weight: 700; }
@@ -105,7 +105,7 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .pp-sheet { background: var(--sheet); border-radius: 10px; padding: 1.1rem; min-height: 11.5rem; font-size: 1rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .pp-sheet.stale { color: var(--stale); }
 .pp-keys { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; }
-.pp-keys button { height: 7.2rem; border: 0; border-radius: 18px; background: var(--key); color: var(--ink); font: inherit; font-weight: 400; font-size: 3rem; touch-action: manipulation; user-select: none; cursor: pointer;
+.pp-keys button { height: 7.2rem; border: 0; border-radius: 18px; background: var(--key); color: var(--ink); font: inherit; font-weight: 500; font-size: 3rem; touch-action: manipulation; user-select: none; cursor: pointer;
   box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 8px 18px rgba(0,0,0,.12); transition: transform 80ms ease-out, box-shadow 80ms ease-out; }
 .pp-keys button.down { background: var(--signal); transform: translateY(2px); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
 .pp-foot { margin-top: auto; padding-top: 0.9rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9em; color: var(--soft); white-space: nowrap; }
