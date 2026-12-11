@@ -87,7 +87,7 @@ export function Site() {
               <tr><th>outputs</th><td>8 × 32 text screen, buzzer, torch, speaker<code>files: screen, buzz, torch, sound</code></td></tr>
               <tr><th>phones</th><td>as many as join, numbered in order<code>/dev/phone/1, /dev/phone/2 and so on</code></td></tr>
               <tr><th>dropouts</th><td>lock the phone and QNX is told it's gone, so it never gets old numbers<code>status: gone</code></td></tr>
-              <tr><th>works on</th><td>Android Chrome does all of it. On an iPhone, Safari can't buzz or use the torch</td></tr>
+              <tr><th>works on</th><td>Android Chrome does all of it. On an iPhone, Safari plays the buzz as a short tone and has no torch</td></tr>
               <tr><th>price</th><td>the phone in your pocket</td></tr>
             </tbody>
           </table>

@@ -7,6 +7,21 @@ type Stage = "ready" | "joining" | "live" | "gone";
 const SEND_EVERY_MS = 33; // about 30 a second
 const KEYS = ["A", "B", "C", "D"] as const;
 
+type Asks = { requestPermission?: () => Promise<string> };
+const canVibrate = typeof navigator !== "undefined" && "vibrate" in navigator;
+
+// A phone that can't vibrate (an iPhone) plays a short low tone for the buzz instead.
+function beep(audio: AudioContext, ms: number) {
+  const tone = audio.createOscillator();
+  const gain = audio.createGain();
+  tone.type = "square";
+  tone.frequency.value = 150;
+  gain.gain.value = 0.15;
+  tone.connect(gain).connect(audio.destination);
+  tone.start();
+  tone.stop(audio.currentTime + ms / 1000);
+}
+
 const kind = (): Hello["kind"] =>
   /iPhone|iPad/.test(navigator.userAgent) ? "iphone" : /Android/.test(navigator.userAgent) ? "android" : "other";
 
@@ -17,6 +32,7 @@ export function Phone({ code }: { code: string }) {
   const [tilt, setTilt] = useState<{ beta: number; gamma: number }>();
   const [down, setDown] = useState<string>();
   const [buzzing, setBuzzing] = useState(false);
+  const [motionDenied, setMotionDenied] = useState(false);
   const ws = useRef<WebSocket>(null);
   const stop = useRef<() => void>(null);
 
@@ -24,12 +40,20 @@ export function Phone({ code }: { code: string }) {
 
   async function join() {
     setStage("joining");
-    // iPhone asks permission for motion, and only from a tap.
-    const motionPermission = (DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
-    const motionOk = motionPermission ? (await motionPermission().catch(() => "denied")) === "granted" : "DeviceMotionEvent" in window;
+    // iPhone asks permission for motion and for orientation, and only from a tap, so both asks (and the sound)
+    // start here, before anything awaits.
+    const asks = [DeviceMotionEvent as unknown as Asks, DeviceOrientationEvent as unknown as Asks].map((E) => E.requestPermission?.());
+    const audio = canVibrate || !("AudioContext" in window) ? undefined : new AudioContext();
+    audio?.resume();
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = "playback"; // Safari: play the buzz tone even with the phone on silent
+    const answers = await Promise.all(asks.map((p) => p?.catch(() => "denied")));
+    const asked = asks.some(Boolean);
+    const motionOk = asked ? answers.every((a) => a === undefined || a === "granted") : "DeviceMotionEvent" in window;
+    setMotionDenied(asked && !motionOk);
     const caps: Cap[] = ["screen", "buttons"];
     if (motionOk) caps.push("motion");
-    if ("vibrate" in navigator) caps.push("buzz");
+    if (canVibrate || audio) caps.push("buzz");
 
     const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?role=phone&code=${code}`);
     ws.current = socket;
@@ -54,6 +78,7 @@ export function Phone({ code }: { code: string }) {
     const wake = await navigator.wakeLock?.request("screen").catch(() => undefined); // keep the phone awake while joined
     stop.current = () => {
       clearInterval(timer);
+      audio?.close();
       removeEventListener("devicemotion", onMotion);
       removeEventListener("deviceorientation", onOrientation);
       wake?.release();
@@ -75,7 +100,8 @@ export function Phone({ code }: { code: string }) {
         if (m.phone) setPhone(m.phone);
       } else if (m.t === "buzz") {
         const ms = Math.min(Math.max(m.ms, 1), 2000);
-        navigator.vibrate?.(ms);
+        if (canVibrate) navigator.vibrate(ms);
+        else if (audio) beep(audio, ms);
         setBuzzing(true); // shown too, for phones that can't vibrate
         setTimeout(() => setBuzzing(false), ms);
       } else if (m.t === "screen") {
@@ -113,13 +139,13 @@ export function Phone({ code }: { code: string }) {
           <table className="pp-table">
             <tbody>
               <tr><th>reads</th><td>tilt, four buttons</td></tr>
-              <tr><th>writes</th><td>this screen, buzz</td></tr>
+              <tr><th>writes</th><td>this screen, buzz{canVibrate ? "" : " (as a short tone on this phone)"}</td></tr>
               <tr><th>keeps</th><td>nothing, and you leave by closing the page</td></tr>
             </tbody>
           </table>
           <div className="pp-go">
             <button onClick={join} disabled={stage === "joining"}>{stage === "joining" ? "joining" : "join as a board"}</button>
-            <p>your phone may ask once to allow motion</p>
+            <p>your phone may ask to allow motion</p>
           </div>
         </>
       )}
@@ -143,7 +169,7 @@ export function Phone({ code }: { code: string }) {
             ))}
           </div>
           <footer className="pp-foot">
-            <span>{tilt ? `tilt ${tilt.beta.toFixed(0)} ${tilt.gamma.toFixed(0)}` : "this phone sends no tilt"}</span>
+            <span>{tilt ? `tilt ${tilt.beta.toFixed(0)} ${tilt.gamma.toFixed(0)}` : motionDenied ? "motion wasn't allowed, so no tilt" : "this phone sends no tilt"}</span>
             <span>keep this page open</span>
           </footer>
         </>
