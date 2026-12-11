@@ -2,7 +2,10 @@
 const F = "Chivo, sans-serif";
 const KEYS = [["a", 42, 422], ["b", 210, 422], ["c", 42, 562], ["d", 210, 562]] as const;
 
-export function PhoneDrawing({ pressed = "" }: { pressed?: string }) {
+const SAMPLE = ["hello from QNX", "tilt to steer the", "cursor, tap a to", "fire"];
+
+// screen: lines QNX wrote (empty shows the waiting line); tilt: the footer's numbers.
+export function PhoneDrawing({ pressed = "", screen = SAMPLE, tilt = "12 -4" }: { pressed?: string; screen?: string[]; tilt?: string }) {
   return (
     <svg viewBox="0 0 400 820" role="img" aria-label="A phone running the BYOD page: a screen of text from QNX and four buttons, a to d">
       <defs>
@@ -25,9 +28,8 @@ export function PhoneDrawing({ pressed = "" }: { pressed?: string }) {
       <line x1="42" y1="124" x2="358" y2="124" stroke="#8e9195" />
       <text x="42" y="158" fontFamily={F} fontSize="17" fill="#4b4e52">screen</text>
       <rect x="42" y="172" width="316" height="196" rx="10" fill="#f3f3f1" />
-      <text fontFamily="Chivo Mono, monospace" fontSize="20" fill="#161718">
-        <tspan x="60" y="212">hello from QNX</tspan><tspan x="60" y="242">tilt to steer the</tspan>
-        <tspan x="60" y="272">cursor, tap a to</tspan><tspan x="60" y="302">fire</tspan>
+      <text fontFamily="Chivo Mono, monospace" fontSize="20" fill={screen.length ? "#161718" : "#66696e"}>
+        {(screen.length ? screen : ["nothing from QNX yet"]).map((l, i) => <tspan key={i} x="60" y={212 + i * 30}>{l}</tspan>)}
       </text>
       <text x="42" y="408" fontFamily={F} fontSize="17" fill="#4b4e52">buttons</text>
       {KEYS.map(([l, x, y]) => {
@@ -42,7 +44,7 @@ export function PhoneDrawing({ pressed = "" }: { pressed?: string }) {
         );
       })}
       <line x1="42" y1="712" x2="358" y2="712" stroke="#8e9195" />
-      <text x="42" y="742" fontFamily={F} fontSize="17" fill="#4b4e52">tilt 12 -4</text>
+      <text x="42" y="742" fontFamily={F} fontSize="17" fill="#4b4e52">tilt {tilt}</text>
       <text x="358" y="742" textAnchor="end" fontFamily={F} fontSize="17" fill="#4b4e52">keep this page open</text>
       <rect x="150" y="780" width="100" height="5" rx="2.5" fill="#161718" />
       <rect x="16" y="16" width="366" height="788" rx="50" fill="url(#pd-glass)" />

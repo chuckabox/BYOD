@@ -10,7 +10,10 @@
   --signal: #ff5a1f; --signal-text: #9e3008;
   --mono: "Chivo Mono", ui-monospace, monospace;
   --pad: clamp(1.25rem, 0.5rem + 3vw, 3.5rem);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* on-screen movement (animate skill) */
   color-scheme: light;
+  scrollbar-gutter: stable; /* the page never shifts when a scrollbar comes or goes */
+  scrollbar-color: var(--line) var(--ground); /* the scrollbar in the page's own greys */
   font: 500 clamp(1.05rem, 0.92rem + 0.4vw, 1.65rem)/1.45 "Chivo", system-ui, sans-serif;
   color: var(--ink);
   background: var(--ground);
@@ -36,7 +39,11 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .stage h1 { text-align: center; font-weight: 600; font-size: clamp(2.4rem, 1.2rem + 3vw, 6rem); letter-spacing: -0.02em; line-height: 1.05; text-wrap: balance; }
 .anatomy { display: grid; grid-template-columns: 1fr clamp(14rem, 8rem + 14vw, 36rem) 1fr; align-items: center; margin-top: clamp(1.5rem, 1rem + 2vw, 3.5rem); }
 .drawn { transform: rotate(-9deg); filter: drop-shadow(0 40px 50px rgba(0,0,0,.28)) drop-shadow(0 6px 10px rgba(0,0,0,.2)); }
+.drawn { transition: transform 700ms var(--ease-in-out); }
+.drawn.tipped { transform: rotate(3deg); }
 .drawn svg { display: block; width: 100%; height: auto; }
+.shake { animation: buzz 300ms linear; }
+@keyframes buzz { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-3px) rotate(-0.6deg); } 40%, 80% { transform: translateX(3px) rotate(0.6deg); } }
 .side { display: flex; flex-direction: column; justify-content: space-around; align-self: stretch; padding-block: 8%; }
 .callout { display: grid; gap: 0.1rem; position: relative; font-size: 0.95em; }
 .callout b { font-size: 1.3em; font-weight: 700; }
@@ -46,6 +53,18 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .callout::before { content: ""; position: absolute; top: 0.85em; height: 1px; width: clamp(4rem, 0.5rem + 7.5vw, 10rem); background: var(--ink); }
 .callout.l::before { right: 0; }
 .callout.r::before { left: 0; }
+.callout code, .callout::before { transition: color 150ms ease, background-color 150ms ease; }
+.callout.on code { color: var(--ink); font-weight: 600; }
+.callout.on::before { height: 2px; }
+
+/* the example QNX shell, between the heading and the drawing */
+.shell-row { grid-column: 1 / -1; grid-row: 1; justify-self: center; width: min(100%, 46rem); margin-bottom: clamp(1.5rem, 1rem + 2vw, 3rem); }
+.shell { background: var(--sheet); border-radius: 10px; padding: clamp(1rem, 0.7rem + 1vw, 1.6rem) clamp(1.1rem, 0.8rem + 1.2vw, 2rem); }
+.shell-name { font-size: 0.8em; color: var(--soft); margin-bottom: 0.5rem; }
+.shell pre { height: calc(3 * 1.6em); display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; font-size: clamp(0.85rem, 0.7rem + 0.45vw, 1.3rem); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.shell pre span { display: block; }
+.shell .out { color: var(--signal-text); font-weight: 600; }
+.shell .caret { display: inline-block; width: 0.55em; height: 1.05em; margin-left: 1px; vertical-align: text-bottom; background: currentColor; }
 
 /* join strip */
 .join { margin: 0 var(--pad); padding: clamp(2rem, 1rem + 2vw, 3rem) 0; border-block: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 2rem 4rem; align-items: end; }
@@ -75,7 +94,9 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 
 @media (max-width: 900px) {
   .anatomy { grid-template-columns: 1fr 1fr; }
-  .drawn { grid-column: 1 / -1; grid-row: 1; width: min(18rem, 70vw); justify-self: center; margin-bottom: 2.5rem; }
+  .drawn { grid-column: 1 / -1; grid-row: 2; width: min(18rem, 70vw); justify-self: center; margin-bottom: 2.5rem; }
+  .shell-row { margin-bottom: 2rem; }
+  .shell pre { height: calc(5 * 1.6em); }
   .side { padding: 0; gap: 1.4rem; justify-content: start; }
   .callout.l, .callout.r { text-align: left; padding: 0; }
   .callout::before { display: none; }
@@ -114,4 +135,4 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .pp-foot { margin-top: auto; padding-top: 0.9rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9em; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pp-msg { margin-top: 1.4rem; font-size: 1.15em; line-height: 1.35; }
 .buzzing { outline: 0.5rem solid var(--signal); outline-offset: -0.5rem; }
-@media (prefers-reduced-motion: reduce) { .pp-keys button, .pp-go button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pp-keys button, .pp-go button, .drawn { transition: none; } .shake { animation: none; } .drawn.tipped { transform: rotate(-9deg); } }

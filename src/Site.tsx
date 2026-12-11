@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { SiteStatus } from "./protocol.ts";
 import { PhoneDrawing } from "./PhoneDrawing.tsx";
+import { HeroShell, useHeroShell } from "./HeroShell.tsx";
 
 const REPO = "https://github.com/chuckabox/QNX-Hackathon";
 const LEFT = [
@@ -26,9 +27,9 @@ function useStatus() {
   return s;
 }
 
-function Callout({ name, what, file, side }: { name: string; what: string; file: string; side: "l" | "r" }) {
+function Callout({ name, what, file, side, on }: { name: string; what: string; file: string; side: "l" | "r"; on: boolean }) {
   return (
-    <div className={`callout ${side}`}>
+    <div className={`callout ${side}${on ? " on" : ""}`}>
       <b>{name}</b>
       <span>{what}</span>
       <code>/dev/phone/1/{file}</code>
@@ -39,6 +40,7 @@ function Callout({ name, what, file, side }: { name: string; what: string; file:
 export function Site() {
   const status = useStatus();
   const phones = status?.phones ?? 0;
+  const hero = useHeroShell();
   return (
     <>
       <nav className="nav">
@@ -52,16 +54,21 @@ export function Site() {
         <section className="stage" aria-labelledby="hero">
           <h1 id="hero">your phone is the board.</h1>
           <div className="anatomy">
-            <div className="side">{LEFT.map(([n, w, f]) => <Callout key={f} name={n} what={w} file={f} side="l" />)}</div>
-            <div className="drawn"><PhoneDrawing pressed="a" /></div>
-            <div className="side">{RIGHT.map(([n, w, f]) => <Callout key={f} name={n} what={w} file={f} side="r" />)}</div>
+            <div className="shell-row"><HeroShell hero={hero} /></div>
+            <div className="side">{LEFT.map(([n, w, f]) => <Callout key={f} name={n} what={w} file={f} side="l" on={hero.file === f} />)}</div>
+            <div className={hero.tipped ? "drawn tipped" : "drawn"}>
+              <div key={hero.buzz} className={hero.buzz ? "shake" : undefined}>
+                <PhoneDrawing pressed={hero.pressed} screen={hero.screen} tilt={hero.tilt} />
+              </div>
+            </div>
+            <div className="side">{RIGHT.map(([n, w, f]) => <Callout key={f} name={n} what={w} file={f} side="r" on={hero.file === f} />)}</div>
           </div>
         </section>
 
         <section className="join" aria-live="polite">
           <div>
             <h2>join from your own phone. <b>bring your own device.</b></h2>
-            <p>Run <code>byodd</code> on QNX and it gives you a code and a link. Open the link on your phone and it joins as the next board (there's nothing to install).</p>
+            <p>Start BYOD on QNX and it gives you a code and a link. Open the link on your phone and it joins as the next board (there's nothing to install).</p>
           </div>
           <p className={status?.live ? "state live" : "state"}>
             <i aria-hidden="true" />
