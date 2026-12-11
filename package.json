@@ -13,7 +13,6 @@
     "test": "node scripts/check-claims.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

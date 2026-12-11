@@ -1,12 +1,9 @@
-# Render: one Node web service running server.js (the page and /api/ai). New > Blueprint, pick this repo,
-# then paste ANTHROPIC_API_KEY when it asks.
+# Render: one Node web service running server.js (the site, the phone page and, from PLAN piece 3, the relay).
+# New > Blueprint, pick this repo. No env vars and no keys. QNX never runs here (licence 4.2.6).
 services:
   - type: web
-    name: hackathon-app
+    name: byod
     runtime: node
     plan: free
     buildCommand: npm ci && npm run build
     startCommand: npm start
-    envVars:
-      - key: ANTHROPIC_API_KEY
-        sync: false
