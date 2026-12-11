@@ -74,7 +74,14 @@ await nothingFor(q1);
 p1.json({ t: "buzz", phone: "1", ms: 5 });
 await nothingFor(a);
 
-assert.deepEqual(status(), { live: true, phones: 2 });
+// Private boards never show on the site; a public one shows its code and link.
+assert.deepEqual(status(), { live: false, phones: 0 });
+const demo = open("role=board&public=1");
+const codeD = await demo.next();
+assert.deepEqual(status(), { live: true, phones: 0, join: { code: codeD.code, url: codeD.url } });
+demo.close();
+await demo.closed;
+await new Promise((r) => setTimeout(r, 50));
 
 // A phone leaving is reported; a board leaving tells its phones.
 p1.close();

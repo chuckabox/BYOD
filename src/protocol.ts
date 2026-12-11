@@ -16,4 +16,4 @@ export type Sound = { t: "sound"; phone: PhoneId; hz: number; ms: number };
 export type Status = { t: "status"; board: "live" | "gone"; phone?: PhoneId };
 
 export type ToPhone = Buzz | Torch | Screen | Sound | Status;
-export type SiteStatus = { live: boolean; phones: number };
+export type SiteStatus = { live: boolean; phones: number; join?: { code: string; url: string } }; // join: the demo board

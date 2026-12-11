@@ -5,7 +5,8 @@
 //   /dev/phone/<n>/screen   write: text to show on the phone
 // A phone that left, or sent nothing for -t ms, reads as gone (EHOSTDOWN), never as old numbers (CLAUDE.md rule 2).
 //
-//   byodd [-t ms] [-c ca.pem] ws://192.168.56.1:3000      (or wss://<site>)
+//   byodd [-p] [-t ms] [-c ca.pem] ws://192.168.56.1:3000      (or wss://<site>)
+// -p: the site shows this board's QR (the demo board); without it the code stays on this QNX.
 // One thread: the relay's socket is attached to the same dispatch loop as the file messages, so nothing is shared
 // between threads.
 #define RESMGR_OCB_T struct _iofunc_ocb // our handlers take the iofunc OCB, not void *
@@ -156,6 +157,10 @@ static void on_message(const char *m) {
         snprintf(path, sizeof path, "/dev/phone/%d/screen", n);
         attach(&p->screen, SCREEN, p, path, 0222);
         printf("phone %d joined\n", n);
+        // Says so on the phone too, from QNX itself, so nobody wonders whether it worked.
+        char hello[128];
+        snprintf(hello, sizeof hello, "{\"t\":\"screen\",\"phone\":\"%d\",\"text\":\"connected to QNX\\nyou're phone %d\"}", n, n);
+        ws_send(&ws, hello);
     } else if (!p) {
         return;
     } else if (!strcmp(t, "left")) {
@@ -197,7 +202,22 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, iofunc_ocb_t *ocb) {
     int sts = iofunc_read_verify(ctp, msg, ocb, NULL);
     if (sts != EOK) return sts;
     struct file *f = (struct file *)ocb->attr;
-    if (f->kind == PAIR) return reply_text(ctp, msg, ocb, pair_text);
+    if (f->kind == PAIR) {
+        // The code, then who has joined, so the QNX side shows a join as plainly as the phone does.
+        static char text[sizeof pair_text + 512];
+        if (ocb->offset == 0) {
+            size_t o = (size_t)snprintf(text, sizeof text, "%s", pair_text);
+            int any = 0;
+            for (int i = 1; i <= MAX_PHONES && o + 40 < sizeof text; i++) {
+                if (!phones[i].id) continue;
+                o += (size_t)snprintf(text + o, sizeof text - o, "%s phone %d %s", any ? "," : "joined:", i,
+                                      fresh(&phones[i]) ? "(live)" : "(gone)");
+                any = 1;
+            }
+            snprintf(text + o, sizeof text - o, "%s\n", any ? "" : "no phone has joined yet");
+        }
+        return reply_text(ctp, msg, ocb, text);
+    }
     if (f->kind != TILT) return EBADF;
     if (!fresh(f->phone) || !f->phone->has_tilt) return EHOSTDOWN;
     // Each open gets the sample as it was at its first read, so a slow reader never sees a line change mid-read.
@@ -255,18 +275,19 @@ static int io_write(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb) {
 
 int main(int argc, char **argv) {
     const char *ca = getenv("BYOD_CA") ? getenv("BYOD_CA") : "/data/byod/ca.pem";
-    int opt;
-    while ((opt = getopt(argc, argv, "t:c:")) != -1) {
-        if (opt == 't') timeout_ms = (unsigned)atoi(optarg);
+    int opt, open = 0;
+    while ((opt = getopt(argc, argv, "pt:c:")) != -1) {
+        if (opt == 'p') open = 1;
+        else if (opt == 't') timeout_ms = (unsigned)atoi(optarg);
         else if (opt == 'c') ca = optarg;
         else return 2;
     }
     if (optind >= argc) {
-        fprintf(stderr, "usage: byodd [-t ms] [-c ca.pem] ws://host:port | wss://host\n");
+        fprintf(stderr, "usage: byodd [-p] [-t ms] [-c ca.pem] ws://host:port | wss://host\n");
         return 2;
     }
     char url[512];
-    snprintf(url, sizeof url, "%s/ws?role=board", argv[optind]);
+    snprintf(url, sizeof url, "%s/ws?role=board%s", argv[optind], open ? "&public=1" : "");
     if (ws_open(&ws, url, ca)) return 1;
 
     if (!(dpp = dispatch_create())) { perror("byodd: dispatch_create"); return 1; }

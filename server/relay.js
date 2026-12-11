@@ -1,6 +1,6 @@
 // The relay: pairs one QNX board with its phones by a 4-letter code and passes messages between them.
 // Contracts: PLAN.md, "The contracts". A phone only ever reaches the board whose code it joined (CLAUDE.md rule 1).
-//   wss://<site>/ws?role=board            -> { t: "code", code, url }
+//   wss://<site>/ws?role=board[&public=1] -> { t: "code", code, url }   (public: the site shows its QR)
 //   wss://<site>/ws?role=phone&code=ABCD  -> { t: "status", board, phone }
 import { randomInt } from "node:crypto";
 import { WebSocketServer } from "ws";
@@ -26,11 +26,11 @@ function origin(req) {
   return `${proto}://${req.headers.host}`;
 }
 
-function onBoard(ws, req) {
+function onBoard(ws, req, open) {
   const code = newCode();
-  const board = { ws, phones: new Map(), next: 1 };
+  const board = { ws, phones: new Map(), next: 1, open, url: `${origin(req)}/j/${code}` };
   boards.set(code, board);
-  send(ws, { t: "code", code, url: `${origin(req)}/j/${code}` });
+  send(ws, { t: "code", code, url: board.url });
   ws.on("message", (data) => {
     const m = parse(data);
     if (!m || !TO_PHONE.has(m.t)) return;
@@ -79,7 +79,7 @@ export function attachRelay(server) {
       ws.on("pong", () => { ws.isAlive = true; });
       ws.on("error", console.error);
       const role = url.searchParams.get("role");
-      if (role === "board") onBoard(ws, req);
+      if (role === "board") onBoard(ws, req, url.searchParams.get("public") === "1");
       else if (role === "phone") onPhone(ws, (url.searchParams.get("code") ?? "").toUpperCase());
       else ws.close(4400, "role must be board or phone");
     });
@@ -94,5 +94,12 @@ export function attachRelay(server) {
   }, 5000).unref();
 }
 
-// GET /api/status: is a real QNX board connected right now (CLAUDE.md rule 4).
-export const status = () => ({ live: boards.size > 0, phones: [...boards.values()].reduce((n, b) => n + b.phones.size, 0) });
+// GET /api/status: is the demo board (a QNX started with byodd -p) connected right now, and its join link, so the
+// site can show its QR (CLAUDE.md rule 4). Private boards never show here.
+// ponytail: anyone can connect a board with public=1; add a shared secret if a stranger ever does.
+export function status() {
+  const demo = [...boards.entries()].find(([, b]) => b.open);
+  if (!demo) return { live: false, phones: 0 };
+  const [code, b] = demo;
+  return { live: true, phones: b.phones.size, join: { code, url: b.url } };
+}
