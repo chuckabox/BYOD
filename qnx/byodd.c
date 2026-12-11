@@ -11,6 +11,8 @@
 #define RESMGR_OCB_T struct _iofunc_ocb // our handlers take the iofunc OCB, not void *
 struct _iofunc_ocb;
 #include "ws.h"
+#include "qrcodegen.h"
+#include <ctype.h>
 #include <errno.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -47,7 +49,7 @@ static resmgr_connect_funcs_t connect_funcs;
 static resmgr_io_funcs_t io_funcs;
 static struct file pair_file;
 static struct phone phones[MAX_PHONES + 1];
-static char pair_text[512] = "waiting for the relay\n";
+static char pair_text[4096] = "waiting for the relay\n";
 static unsigned timeout_ms = 1500; // a calibration knob: how long silence means a phone is gone
 
 static uint64_t now_ms(void) {
@@ -101,6 +103,32 @@ static void attach(struct file *f, enum kind kind, struct phone *p, const char *
         fprintf(stderr, "byodd: can't attach %s: %s\n", path, strerror(errno));
 }
 
+// Draws the link as a QR code for a terminal: two modules per character cell with half blocks, black on white
+// whatever the terminal's own colours. In capitals the link fits a smaller code (QR's alphanumeric mode).
+// Needs a UTF-8 terminal, such as an ssh session; the VirtualBox console can't draw the blocks.
+static size_t draw_qr(char *out, size_t cap, const char *url) {
+    char up[256];
+    uint8_t qr[qrcodegen_BUFFER_LEN_MAX], tmp[qrcodegen_BUFFER_LEN_MAX];
+    size_t i, o = 0;
+    for (i = 0; url[i] && i < sizeof up - 1; i++) up[i] = (char)toupper((unsigned char)url[i]);
+    up[i] = 0;
+    if (!qrcodegen_encodeText(up, tmp, qr, qrcodegen_Ecc_LOW, qrcodegen_VERSION_MIN, qrcodegen_VERSION_MAX,
+                              qrcodegen_Mask_AUTO, true))
+        return 0;
+    const int q = 2, size = qrcodegen_getSize(qr); // q: the light border round the code
+    for (int y = -q; y < size + q; y += 2) {
+        if (o + 256 >= cap) return 0;
+        o += (size_t)snprintf(out + o, cap - o, "\033[30;107m");
+        for (int x = -q; x < size + q; x++) {
+            int top = qrcodegen_getModule(qr, x, y), bottom = qrcodegen_getModule(qr, x, y + 1);
+            const char *c = top && bottom ? "█" : top ? "▀" : bottom ? "▄" : " ";
+            o += (size_t)snprintf(out + o, cap - o, "%s", c);
+        }
+        o += (size_t)snprintf(out + o, cap - o, "\033[0m\n");
+    }
+    return o;
+}
+
 static void on_message(const char *m) {
     char t[16];
     if (str_field(m, "t", t, sizeof t)) return;
@@ -108,7 +136,8 @@ static void on_message(const char *m) {
     if (!strcmp(t, "code")) {
         char code[8], url[256];
         if (!str_field(m, "code", code, sizeof code) && !str_field(m, "url", url, sizeof url)) {
-            snprintf(pair_text, sizeof pair_text, "code %s\nopen %s on a phone\n", code, url);
+            size_t n = draw_qr(pair_text, sizeof pair_text, url);
+            snprintf(pair_text + n, sizeof pair_text - n, "code %s\nscan it, or open %s on a phone\n", code, url);
             printf("%s", pair_text);
         }
     } else if (!strcmp(t, "joined")) {
