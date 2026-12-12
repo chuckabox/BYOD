@@ -70,10 +70,12 @@ mkdir %USERPROFILE%\qnx-vm\local\misc_files
 cd /d %USERPROFILE%\qnx-vm
 ssh-keygen -q -t ed25519 -N "" -f local\vm_key
 copy local\vm_key.pub local\misc_files\root_key.pub
-mkqnximage --type=vbox --hostname=byod --ssh-ident=local/misc_files/root_key.pub --run=-h
+mkqnximage --type=vbox --hostname=byod --ssh-ident=local/misc_files/root_key.pub --run=-h --force
 ```
 
 The key has no passphrase and its path is relative on purpose: with either one different, the VM refuses root's login.
+`--force` is there because the folder already holds the key, and `mkqnximage` won't build in a folder that isn't
+empty without it. Building takes a few minutes.
 
 The VM starts with a network to your PC only. Give it the internet too: turn it off, add a second network card, and
 start it again with no window:
@@ -155,6 +157,9 @@ phone 1 is live
 
 Keep the phone's page open and its screen on for the rest of the codelab. If the QR code comes out as a mess of
 symbols, your terminal can't draw it: use the link instead.
+
+If `byodd` ever prints `byodd: lost the relay` (our site restarted, or the internet dropped), it has stopped.
+Start it again with the same `./byodd` line, then scan the new code.
 
 ## Talk to your phone from the shell
 Duration: 5:00

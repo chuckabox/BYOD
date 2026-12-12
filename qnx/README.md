@@ -16,11 +16,12 @@ mkdir %USERPROFILE%\qnx-vm\local\misc_files
 cd /d %USERPROFILE%\qnx-vm
 ssh-keygen -q -t ed25519 -N "" -f local\byod_key
 copy local\byod_key.pub local\misc_files\root_key.pub
-mkqnximage --type=vbox --hostname=byod --ssh-ident=local/misc_files/root_key.pub --run=-h
+mkqnximage --type=vbox --hostname=byod --ssh-ident=local/misc_files/root_key.pub --run=-h --force
 mkqnximage --getip
 ```
 
-The key path must be relative and the key must have no passphrase, or root login over ssh is refused. After
+The key path must be relative and the key must have no passphrase, or root login over ssh is refused. `--force`
+lets `mkqnximage` build in a folder that already holds the key. After
 changing an option, rebuild with `--clean` (`--build` reuses old files). To stop the VM:
 `VBoxManage controlvm byod poweroff`.
 

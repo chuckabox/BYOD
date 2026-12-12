@@ -2,6 +2,7 @@
 REM Builds the QNX side for the x86_64 VirtualBox target. Needs QNX SDP 8.0 (default: %USERPROFILE%\qnx800).
 if "%QNX_SDP%"=="" set QNX_SDP=%USERPROFILE%\qnx800
 call "%QNX_SDP%\qnxsdp-env.bat" >nul
+@echo off
 cd /d "%~dp0"
 if not exist out mkdir out
 set CC=qcc -Vgcc_ntox86_64 -Wall -O2
