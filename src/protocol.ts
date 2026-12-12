@@ -6,6 +6,7 @@ export type PhoneId = string;
 export type Hello = { t: "hello"; caps: Cap[]; kind: "android" | "iphone" | "other"; watch?: string; again?: PhoneId }; // watch: the playground's tag; again: the number it had before a lock, wanted back
 export type Motion = { t: "motion"; seq: number; ms: number; ax: number; ay: number; az: number; alpha: number; beta: number; gamma: number };
 export type Button = { t: "button"; id: "A" | "B" | "C" | "D"; down: boolean };
+export type Beat = { t: "beat" }; // from a phone with no motion to send (refused, or none), twice a second, so QNX knows it's still there
 
 // board -> relay -> phone
 export type Buzz = { t: "buzz"; phone: PhoneId; ms: number };
@@ -21,7 +22,7 @@ export type ToPhone = Buzz | Torch | Screen | Sound | Status;
 export type Watch = { t: "watch"; code: string; url: string }; // url: the join link with the tag on the end
 export type Joined = { t: "joined"; phone: PhoneId; caps: Cap[]; kind: Hello["kind"] };
 export type Left = { t: "left"; phone: PhoneId };
-export type ToWatcher = Watch | Joined | Left | Status | ((Motion | Button) & { phone: PhoneId }) | Buzz | Torch | Screen | Sound;
+export type ToWatcher = Watch | Joined | Left | Status | ((Motion | Button | Beat) & { phone: PhoneId }) | Buzz | Torch | Screen | Sound;
 export type Drop = { t: "drop"; phone: PhoneId }; // the playground disconnects one of its phones; the relay closes it (code 4002)
 export type Ask = { t: "ask"; phone: PhoneId; what: "buzz" | "hello" | "torch" | "beep" }; // phone: one that joined with this page's tag // QNX does the write (byodd), never the relay
 export type SiteStatus = { live: boolean; phones: number; join?: { code: string; url: string } }; // join: the demo board

@@ -1,10 +1,11 @@
 // The phone page at /j/<code>: joins the QNX board with that code, streams motion and the a to d buttons, and
 // buzzes, shows text, lights the torch or plays a tone on command. The look is DESIGN.md's spec sheet.
 import { useEffect, useRef, useState } from "react";
-import type { Button, Cap, Hello, Motion, ToPhone } from "../protocol.ts";
+import type { Beat, Button, Cap, Hello, Motion, ToPhone } from "../protocol.ts";
 
 type Stage = "ready" | "joining" | "live" | "gone" | "left"; // left: you, or the playground, disconnected it
 const SEND_EVERY_MS = 33; // about 30 a second
+const BEAT_EVERY = 15; // sends: with no new motion (refused, or none), a beat every half second, so QNX doesn't mark it gone
 const KEYS = ["A", "B", "C", "D"] as const;
 
 type Asks = { requestPermission?: () => Promise<string> };
@@ -101,8 +102,14 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
       if (e.beta == null) return;
       Object.assign(latest, { alpha: e.alpha ?? 0, beta: e.beta, gamma: e.gamma ?? 0, fresh: true });
     };
+    let idle = 0;
     const timer = setInterval(() => {
-      if (!latest.fresh || socket.readyState !== WebSocket.OPEN) return;
+      if (socket.readyState !== WebSocket.OPEN) return;
+      if (!latest.fresh) {
+        if (++idle % BEAT_EVERY === 0) socket.send(JSON.stringify({ t: "beat" } satisfies Beat));
+        return;
+      }
+      idle = 0;
       latest.fresh = false;
       const m: Motion = { t: "motion", seq: seq++, ms: Math.round(performance.now()), ax: latest.ax, ay: latest.ay, az: latest.az, alpha: latest.alpha, beta: latest.beta, gamma: latest.gamma };
       socket.send(JSON.stringify(m));

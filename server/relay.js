@@ -12,7 +12,7 @@ import { WebSocketServer } from "ws";
 
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O: they read as 1 and 0
 const CAPS = new Set(["motion", "buttons", "screen", "buzz", "torch", "sound"]);
-const FROM_PHONE = new Set(["motion", "button"]);
+const FROM_PHONE = new Set(["motion", "button", "beat"]); // beat: a phone with no motion, still there
 const TO_PHONE = new Set(["buzz", "torch", "screen", "sound"]);
 const ASKS = new Set(["buzz", "hello", "torch", "beep"]);
 const BEAT_GONE_MS = 20_000;
