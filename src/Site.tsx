@@ -117,7 +117,7 @@ function Real() {
   const photos = (
     <>
       <img src="/photos/torch.webp" width="1100" height="1050" loading="lazy" alt="A real phone held up in front of the playground, its torch lit. On screen, the drawn phone shines the same light, labelled /dev/phone/3/torch." />
-      <img src="/photos/live.webp" width="1080" height="782" loading="lazy" alt="A thumb pressing b on a real phone that says connected to QNX, you're phone 2. Beside it on screen, the playground's drawn phone 2 has b lit orange." />
+      <img src="/photos/live.webp" width="1080" height="782" loading="lazy" alt="A thumb pressing a on a real phone that says connected to QNX, you're phone 2, with its a key lit. Beside it on screen, the playground's drawn phone 2 has a lit orange too." />
     </>
   );
   return (
