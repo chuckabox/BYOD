@@ -42,7 +42,7 @@ function rim(w: number, h: number) {
     const len = Math.hypot(x1 - x0, y1 - y0);
     const turn = Math.atan2(y1 - y0, x1 - x0);
     const light = Math.round(17 + 7 * Math.max(0, -Math.sin(turn - Math.PI / 4))); // facing up and left is lighter
-    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, len: len + 1, turn: turn / rad, light }; // +1: no hairline gaps
+    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, len: len + 3, turn: turn / rad, light }; // +3: strips overlap, so no hairline gaps between them
   }).filter((s) => s.len > 1.5); // the corner's own end point repeats the next start
 }
 
@@ -65,7 +65,7 @@ export function Phone3D({ o, torch, children }: { o?: Orientation; torch?: boole
           <div className="p3-face">{children}</div>
           {w > 0 && rim(w, (w * 820) / 400).map((s, i) => (
             <i key={i} className="p3-rim" style={{
-              left: s.x - s.len / 2, top: s.y - thick / 2, width: s.len, height: thick, background: `hsl(225 6% ${s.light}%)`,
+              left: s.x - s.len / 2, top: s.y - thick / 2 - 0.5, width: s.len, height: thick + 1, background: `hsl(225 6% ${s.light}%)`,
               transform: `rotateZ(${s.turn.toFixed(2)}deg) rotateX(90deg)`,
             }} />
           ))}
