@@ -40,7 +40,8 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
   const [phone, setPhone] = useState<string>();
   const [text, setText] = useState("");
   const [tilt, setTilt] = useState<{ beta: number; gamma: number }>();
-  const [down, setDown] = useState<string>();
+  const [down, setDown] = useState<string[]>([]); // every key a finger is on: several can be held at once
+  const held = useRef(new Set<string>());
   const [buzzing, setBuzzing] = useState(false);
   const [torch, setTorch] = useState<"off" | "on" | "on-screen">("off");
   const [motionDenied, setMotionDenied] = useState(false);
@@ -63,6 +64,8 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
 
   async function join() {
     stop.current?.(); // never two links at once
+    held.current.clear(); // a key held when the link dropped is let go
+    setDown([]);
     stop.current = null;
     setStage("joining");
     // iPhone asks permission for motion and for orientation, and only from a tap, so both asks (and the sound)
@@ -172,8 +175,14 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
     setStage("left");
   }
 
+  // Each key's press and release, sent the moment they happen. A release can arrive twice (a cancel after an up),
+  // and that second one is ignored.
   function press(id: (typeof KEYS)[number], isDown: boolean) {
-    setDown(isDown ? id : undefined);
+    if (held.current.has(id) === isDown) return;
+    if (isDown) held.current.add(id);
+    else held.current.delete(id);
+    setDown([...held.current]);
+    if (isDown && canVibrate && !buzzing) navigator.vibrate(8); // a tick under your finger, unless QNX is buzzing it
     const b: Button = { t: "button", id, down: isDown };
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(b));
   }
@@ -218,10 +227,12 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
             {KEYS.map((k) => (
               <button
                 key={k}
-                className={down === k ? "down" : undefined}
-                onPointerDown={() => press(k, true)}
+                className={down.includes(k) ? "down" : undefined}
+                onPointerDown={(e) => { press(k, true); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* held anyway */ } }} // held even if the finger wobbles off
                 onPointerUp={() => press(k, false)}
-                onPointerLeave={() => down === k && press(k, false)}
+                onPointerCancel={() => press(k, false)}
+                onLostPointerCapture={() => press(k, false)}
+                onContextMenu={(e) => e.preventDefault()} // no long-press menu
               >
                 {k.toLowerCase()}
               </button>
