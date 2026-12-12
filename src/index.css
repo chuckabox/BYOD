@@ -48,6 +48,7 @@ h2[id] { scroll-margin-top: 2rem; } /* a jump to #setup leaves a little room abo
 .anatomy { display: grid; grid-template-columns: 1fr clamp(14rem, 8rem + 14vw, 36rem) 1fr; align-items: center; margin-top: clamp(1.5rem, 1rem + 2vw, 3.5rem); }
 .drawn { transform: rotate(-9deg); filter: drop-shadow(0 40px 50px rgba(0,0,0,.28)) drop-shadow(0 6px 10px rgba(0,0,0,.2)); }
 .drawn { transition: transform 700ms var(--ease-in-out); }
+.drawn, .carry { position: relative; z-index: 1; } /* above the callout lines, so a line meets the phone's edge, never crosses it */
 .drawn.tipped { transform: rotate(3deg); }
 .drawn svg { display: block; width: 100%; height: auto; }
 .shake { animation: buzz 300ms linear; }
