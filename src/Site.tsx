@@ -15,9 +15,9 @@ const LEFT = [
   ["buzzer", "buzzes for up to 2 seconds", "buzz"],
 ] as const;
 const RIGHT = [
-  ["torch", "your LED, on the back (not built yet)", "torch"],
+  ["torch", "your LED, on the back", "torch"],
   ["tilt", "which way the phone leans", "tilt"],
-  ["speaker", "a tone at any pitch (not built yet)", "sound"],
+  ["speaker", "a tone at any pitch", "sound"],
 ] as const;
 
 function useStatus() {
@@ -64,7 +64,7 @@ export function Site() {
     <section className="why" aria-labelledby="why">
       <h2 id="why">for anyone who wants to build hardware <b>and has no board yet.</b></h2>
       <div>
-        <p>Most people's first hardware project is a light that blinks or a button that does something. That needs a board, and a board costs money, takes a week or so to arrive and then needs wiring (which is why we built this). Your phone already has a screen, a buzzer, buttons and a tilt sensor, and BYOD lends them to QNX. So students, teachers, hobbyists and hackathon teams can start the same day they decide to.</p>
+        <p>Most people's first hardware project is a light that blinks or a button that does something. That needs a board, and a board costs money, takes a week or so to arrive and then needs wiring (which is why we built this). Your phone already has a screen, a buzzer, a light, buttons and a tilt sensor, and BYOD lends them to QNX. So students, teachers, hobbyists and hackathon teams can start the same day they decide to.</p>
         <p>QNX is the operating system BlackBerry makes for machines that mustn't freeze, like cars and medical gear. Since QNX 8.0 it's free for learning and hobby work.</p>
       </div>
     </section>
@@ -143,11 +143,11 @@ export function Site() {
           </div>
           <table>
             <tbody>
-              <tr><th>inputs</th><td>tilt and four buttons<code>files: tilt, buttons</code></td></tr>
-              <tr><th>outputs</th><td>a screen of 8 lines of 32 characters, and a buzzer (the torch and speaker aren't built yet)<code>files: screen, buzz</code></td></tr>
+              <tr><th>inputs</th><td>tilt, motion (how hard it's pushed or shaken) and four buttons<code>files: tilt, motion, buttons</code></td></tr>
+              <tr><th>outputs</th><td>a screen of 8 lines of 32 characters, a buzzer, the torch and a speaker<code>files: screen, buzz, torch, sound</code></td></tr>
               <tr><th>phones</th><td>up to 32, numbered in the order they join<code>/dev/phone/1, /dev/phone/2 and so on</code></td></tr>
-              <tr><th>dropouts</th><td>lock the phone, and a second and a half later its files answer "Host is down", so a program never reads old numbers<code>EHOSTDOWN</code></td></tr>
-              <tr><th>works on</th><td>Android Chrome does all of it. An iPhone can't vibrate from a web page, so Safari plays the buzz as a short tone</td></tr>
+              <tr><th>dropouts</th><td>lock the phone, and a second and a half later its files answer "Host is down", so a program never reads old numbers. Its status file says live or gone<code>EHOSTDOWN, status</code></td></tr>
+              <tr><th>works on</th><td>Android Chrome does all of it. A web page on an iPhone can't vibrate or reach the torch, so Safari plays the buzz as a short tone and lights the whole screen for the torch</td></tr>
               <tr><th>price</th><td>the phone in your pocket</td></tr>
             </tbody>
           </table>

@@ -161,6 +161,11 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .pp-foot { margin-top: auto; padding-top: 0.9rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9em; color: var(--soft); flex-wrap: wrap; font-variant-numeric: tabular-nums; }
 .pp-msg { margin-top: 1.4rem; font-size: 1.15em; line-height: 1.35; }
 .buzzing { outline: 0.5rem solid var(--signal); outline-offset: -0.5rem; }
+.pp-lamp { background: var(--sheet); border-radius: 10px; padding: 0.8rem 1.1rem; font-weight: 600; transition: background-color 120ms ease-out; }
+.pp-lamp.on { background: var(--signal); }
+/* a phone whose torch a page can't reach (any iPhone) lights the whole screen instead */
+body:has(.pp.lit) { background: #fff; }
+.pp.lit { --sheet: #fff; --key: #fff; }
 @media (prefers-reduced-motion: reduce) { .pp-keys button, .pp-go button, .drawn { transition: none; } .shake { animation: none; } .drawn.tipped { transform: rotate(-9deg); } }
 
 /* the playground (/play): mock C2. The faint grid is from TE's EP sample tool, the reference the owner picked. */

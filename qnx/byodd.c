@@ -1,13 +1,17 @@
 // byodd: the BYOD resource manager. Joins the relay as a board and serves each phone that pairs as files:
 //   /dev/phone/pair         read: the pairing code and the link to open on a phone
+//   /dev/phone/<n>/status   read: "live" or "gone" (never an error, so a program can ask before it reads)
 //   /dev/phone/<n>/tilt     read: "beta gamma" in degrees, the latest sample
+//   /dev/phone/<n>/motion   read: "ax ay az" in m/s^2, gravity included, the latest sample
 //   /dev/phone/<n>/buttons  read: which of a to d are down ("a c down", or "none down"); a tap since the last
 //                           read counts as down once, so a script polling every 0.2 s never misses one
 //   /dev/phone/<n>/buzz     write: milliseconds to vibrate (1 to 2000)
 //   /dev/phone/<n>/screen   write: text to show on the phone
+//   /dev/phone/<n>/torch    write: 1 on, 0 off (a phone with no torch lights its screen instead)
+//   /dev/phone/<n>/sound    write: "hz ms", a tone (20 to 20000 Hz, 1 to 2000 ms)
 // A phone that left, or sent nothing for -t ms, reads as gone (EHOSTDOWN), never as old numbers (CLAUDE.md rule 2).
-// The playground (/play) can ask for two writes on the phone that joined through it: buzz 300, or "hello from QNX"
-// on its screen. byodd does them through the same code as a write to those files.
+// The playground (/play) can ask for writes on the phone that joined through it: buzz 300, "hello from QNX" on its
+// screen, the torch flipped, or a 440 Hz beep. byodd does them through the same code as a write to those files.
 //
 //   byodd [-p] [-t ms] [-c ca.pem] ws://192.168.56.1:3000      (or wss://<site>)
 // -p: the site shows this board's QR (the demo board); without it the code stays on this QNX.
@@ -18,6 +22,7 @@ struct _iofunc_ocb;
 #include "ws.h"
 #include "qrcodegen.h"
 #include <ctype.h>
+#include <stddef.h>
 #include <errno.h>
 #include <signal.h>
 #include <stdint.h>
@@ -32,7 +37,7 @@ struct _iofunc_ocb;
 
 #define MAX_PHONES 32 // ponytail: ids are never reused within a run; restart byodd after 32 joins
 
-enum kind { PAIR, TILT, BUTTONS, BUZZ, SCREEN };
+enum kind { PAIR, STATUS, TILT, MOTION, BUTTONS, BUZZ, SCREEN, TORCH, SOUND };
 
 struct file {
     iofunc_attr_t attr; // first, so the library's attr pointer is also ours
@@ -43,11 +48,11 @@ struct file {
 struct phone {
     int id; // 0: slot unused
     int live;
-    int has_tilt;
-    double beta, gamma;
+    int has_tilt, has_motion, torch;
+    double beta, gamma, ax, ay, az;
     unsigned held, tapped; // bit 0 is a, bit 3 is d
     uint64_t last_ms;
-    struct file tilt, buttons, buzz, screen;
+    struct file status, tilt, motion, buttons, buzz, screen, torch_file, sound;
 };
 
 static ws_t ws;
@@ -158,14 +163,16 @@ static void on_message(const char *m) {
         p->id = n;
         p->live = 1;
         p->last_ms = now_ms();
-        snprintf(path, sizeof path, "/dev/phone/%d/tilt", n);
-        attach(&p->tilt, TILT, p, path, 0444);
-        snprintf(path, sizeof path, "/dev/phone/%d/buttons", n);
-        attach(&p->buttons, BUTTONS, p, path, 0444);
-        snprintf(path, sizeof path, "/dev/phone/%d/buzz", n);
-        attach(&p->buzz, BUZZ, p, path, 0222);
-        snprintf(path, sizeof path, "/dev/phone/%d/screen", n);
-        attach(&p->screen, SCREEN, p, path, 0222);
+        static const struct { const char *name; enum kind kind; size_t at; mode_t mode; } files[] = {
+            {"status", STATUS, offsetof(struct phone, status), 0444},   {"tilt", TILT, offsetof(struct phone, tilt), 0444},
+            {"motion", MOTION, offsetof(struct phone, motion), 0444},   {"buttons", BUTTONS, offsetof(struct phone, buttons), 0444},
+            {"buzz", BUZZ, offsetof(struct phone, buzz), 0222},         {"screen", SCREEN, offsetof(struct phone, screen), 0222},
+            {"torch", TORCH, offsetof(struct phone, torch_file), 0222}, {"sound", SOUND, offsetof(struct phone, sound), 0222},
+        };
+        for (size_t i = 0; i < sizeof files / sizeof files[0]; i++) {
+            snprintf(path, sizeof path, "/dev/phone/%d/%s", n, files[i].name);
+            attach((struct file *)((char *)p + files[i].at), files[i].kind, p, path, files[i].mode);
+        }
         printf("phone %d joined\n", n);
         // Says so on the phone too, from QNX itself, so nobody wonders whether it worked.
         char hello[128];
@@ -178,12 +185,15 @@ static void on_message(const char *m) {
         printf("phone %d left\n", p->id);
     } else if (!strcmp(t, "motion")) {
         if (!num_field(m, "beta", &p->beta) && !num_field(m, "gamma", &p->gamma)) p->has_tilt = 1;
+        if (!num_field(m, "ax", &p->ax) && !num_field(m, "ay", &p->ay) && !num_field(m, "az", &p->az)) p->has_motion = 1;
         p->last_ms = now_ms();
     } else if (!strcmp(t, "ask")) {
-        // The playground asks for one of two writes on the phone that joined through it (the relay checks that).
-        char what[8], buzz[] = "300", hello[] = "hello from QNX";
+        // The playground asks for one of these writes on the phone that joined through it (the relay checks that).
+        char what[8], buzz[] = "300", hello[] = "hello from QNX", flip[] = "0", beep[] = "440 300";
         if (str_field(m, "what", what, sizeof what)) return;
-        int err = !strcmp(what, "buzz") ? to_phone(p, BUZZ, buzz) : !strcmp(what, "hello") ? to_phone(p, SCREEN, hello) : EINVAL;
+        flip[0] = p->torch ? '0' : '1';
+        int err = !strcmp(what, "buzz") ? to_phone(p, BUZZ, buzz) : !strcmp(what, "hello") ? to_phone(p, SCREEN, hello)
+                : !strcmp(what, "torch") ? to_phone(p, TORCH, flip) : !strcmp(what, "beep") ? to_phone(p, SOUND, beep) : EINVAL;
         printf("phone %d: the playground asked for %s: %s\n", p->id, what, err ? strerror(err) : "done");
     } else if (!strcmp(t, "button")) {
         char id[4];
@@ -267,10 +277,16 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, iofunc_ocb_t *ocb) {
         return reply_text(ctp, msg, ocb, text);
     }
     struct phone *p = f->phone;
-    if (!fresh(p) || (f->kind == TILT && !p->has_tilt)) return EHOSTDOWN;
     // Each open gets the sample as it was at its first read, so a slow reader never sees a line change mid-read.
     static char line[64];
-    if (f->kind == TILT) {
+    if (f->kind == STATUS) {
+        if (ocb->offset == 0) snprintf(line, sizeof line, "%s\n", fresh(p) ? "live" : "gone");
+        return reply_text(ctp, msg, ocb, line);
+    }
+    if (!fresh(p) || (f->kind == TILT && !p->has_tilt) || (f->kind == MOTION && !p->has_motion)) return EHOSTDOWN;
+    if (f->kind == MOTION) {
+        if (ocb->offset == 0) snprintf(line, sizeof line, "%.2f %.2f %.2f\n", p->ax, p->ay, p->az);
+    } else if (f->kind == TILT) {
         if (ocb->offset == 0) snprintf(line, sizeof line, "%.1f %.1f\n", p->beta, p->gamma);
     } else if (f->kind == BUTTONS) {
         if (ocb->offset == 0) {
@@ -319,8 +335,8 @@ static int io_write(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb) {
     return EOK;
 }
 
-// A write to a phone's buzz or screen file, sent on to the phone. The playground's asks come here too, so its
-// "buzz it" does exactly what `echo 300 > /dev/phone/1/buzz` does.
+// A write to a phone's buzz, screen, torch or sound file, sent on to the phone. The playground's asks come here
+// too, so its "buzz it" does exactly what `echo 300 > /dev/phone/1/buzz` does.
 static int to_phone(struct phone *p, enum kind kind, char *data) {
     if (!p->live) return EHOSTDOWN;
     char out[1024];
@@ -334,6 +350,15 @@ static int to_phone(struct phone *p, enum kind kind, char *data) {
         if (n && data[n - 1] == '\n') data[--n] = 0; // echo adds one
         if (json_str(text, sizeof text, data, n)) return EFBIG;
         snprintf(out, sizeof out, "{\"t\":\"screen\",\"phone\":\"%d\",\"text\":\"%s\"}", p->id, text);
+    } else if (kind == TORCH) {
+        if ((data[0] != '0' && data[0] != '1') || (data[1] && data[1] != '\n')) return EINVAL;
+        p->torch = data[0] == '1';
+        snprintf(out, sizeof out, "{\"t\":\"torch\",\"phone\":\"%d\",\"on\":%s}", p->id, p->torch ? "true" : "false");
+    } else if (kind == SOUND) {
+        char *end;
+        long hz = strtol(data, &end, 10), ms = strtol(end, NULL, 10);
+        if (hz < 20 || hz > 20000 || ms < 1 || ms > 2000) return EINVAL;
+        snprintf(out, sizeof out, "{\"t\":\"sound\",\"phone\":\"%d\",\"hz\":%ld,\"ms\":%ld}", p->id, hz, ms);
     } else {
         return EBADF;
     }

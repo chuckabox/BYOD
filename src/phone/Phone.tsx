@@ -1,5 +1,5 @@
 // The phone page at /j/<code>: joins the QNX board with that code, streams motion and the a to d buttons, and
-// buzzes or shows text on command. The look is DESIGN.md's spec sheet. Torch and sound arrive in piece 9.
+// buzzes, shows text, lights the torch or plays a tone on command. The look is DESIGN.md's spec sheet.
 import { useEffect, useRef, useState } from "react";
 import type { Button, Cap, Hello, Motion, ToPhone } from "../protocol.ts";
 
@@ -10,16 +10,26 @@ const KEYS = ["A", "B", "C", "D"] as const;
 type Asks = { requestPermission?: () => Promise<string> };
 const canVibrate = typeof navigator !== "undefined" && "vibrate" in navigator;
 
-// A phone that can't vibrate (an iPhone) plays a short low tone for the buzz instead.
-function beep(audio: AudioContext, ms: number) {
+// A square wave, like the piezo buzzer on a real board. A phone that can't vibrate (an iPhone) plays a low one for
+// the buzz instead.
+function beep(audio: AudioContext, ms: number, hz = 150) {
   const tone = audio.createOscillator();
   const gain = audio.createGain();
   tone.type = "square";
-  tone.frequency.value = 150;
+  tone.frequency.value = hz;
   gain.gain.value = 0.15;
   tone.connect(gain).connect(audio.destination);
   tone.start();
   tone.stop(audio.currentTime + ms / 1000);
+}
+
+// The torch is the back camera's light, which a web page can only reach through a camera track (Chrome on Android).
+// No frames are ever read. Returns the track if it has a torch.
+async function torchTrack() {
+  const stream = await navigator.mediaDevices?.getUserMedia({ video: { facingMode: { ideal: "environment" } } }).catch(() => undefined);
+  const track = stream?.getVideoTracks()[0];
+  if (track && (track.getCapabilities() as { torch?: boolean }).torch) return track;
+  stream?.getTracks().forEach((t) => t.stop());
 }
 
 const kind = (): Hello["kind"] =>
@@ -32,6 +42,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
   const [tilt, setTilt] = useState<{ beta: number; gamma: number }>();
   const [down, setDown] = useState<string>();
   const [buzzing, setBuzzing] = useState(false);
+  const [torch, setTorch] = useState<"off" | "on" | "on-screen">("off");
   const [motionDenied, setMotionDenied] = useState(false);
   const ws = useRef<WebSocket>(null);
   const stop = useRef<() => void>(null);
@@ -43,17 +54,20 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
     // iPhone asks permission for motion and for orientation, and only from a tap, so both asks (and the sound)
     // start here, before anything awaits.
     const asks = [DeviceMotionEvent as unknown as Asks, DeviceOrientationEvent as unknown as Asks].map((E) => E.requestPermission?.());
-    const audio = canVibrate || !("AudioContext" in window) ? undefined : new AudioContext();
+    const audio = "AudioContext" in window ? new AudioContext() : undefined; // made in the tap, so it may play
     audio?.resume();
     const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
     if (session) session.type = "playback"; // Safari: play the buzz tone even with the phone on silent
     const answers = await Promise.all(asks.map((p) => p?.catch(() => "denied")));
+    const light = kind() === "android" ? await torchTrack() : undefined; // iPhone pages can't reach the torch at all
     const asked = asks.some(Boolean);
     const motionOk = asked ? answers.every((a) => a === undefined || a === "granted") : "DeviceMotionEvent" in window;
     setMotionDenied(asked && !motionOk);
     const caps: Cap[] = ["screen", "buttons"];
     if (motionOk) caps.push("motion");
     if (canVibrate || audio) caps.push("buzz");
+    if (audio) caps.push("sound");
+    caps.push("torch"); // without a real one, the screen is the light
 
     const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?role=phone&code=${code}`);
     ws.current = socket;
@@ -79,6 +93,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
     stop.current = () => {
       clearInterval(timer);
       audio?.close();
+      light?.stop();
       removeEventListener("devicemotion", onMotion);
       removeEventListener("deviceorientation", onOrientation);
       wake?.release();
@@ -105,12 +120,18 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
         else if (audio) beep(audio, ms);
         setBuzzing(true); // shown too, for phones that can't vibrate
         setTimeout(() => setBuzzing(false), ms);
+      } else if (m.t === "torch") {
+        setTorch(m.on ? (light ? "on" : "on-screen") : "off");
+        light?.applyConstraints({ advanced: [{ torch: m.on } as MediaTrackConstraintSet] }).catch(() => setTorch(m.on ? "on-screen" : "off"));
+      } else if (m.t === "sound") {
+        if (audio) beep(audio, Math.min(Math.max(m.ms, 1), 2000), Math.min(Math.max(m.hz, 20), 20000));
       } else if (m.t === "screen") {
         setText(m.text.split("\n").slice(0, 8).map((l) => l.slice(0, 32)).join("\n"));
       }
     };
     socket.onclose = () => {
       stop.current?.();
+      setTorch("off");
       setStage("gone");
     };
   }
@@ -125,7 +146,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
   const where = phone ? `phone ${phone} on ${code.toLowerCase()}` : code.toLowerCase();
 
   return (
-    <main className={`pp${buzzing ? " buzzing" : ""}`}>
+    <main className={`pp${buzzing ? " buzzing" : ""}${torch === "on-screen" ? " lit" : ""}`}>
       <header className="pp-bar">
         <b>BYOD</b>
         <span>{where}</span>
@@ -140,13 +161,13 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
           <table className="pp-table">
             <tbody>
               <tr><th>reads</th><td>tilt, four buttons</td></tr>
-              <tr><th>writes</th><td>this screen, buzz{canVibrate ? "" : " (as a short tone on this phone)"}</td></tr>
+              <tr><th>writes</th><td>this screen, buzz{canVibrate ? "" : " (as a short tone on this phone)"}, the torch, a tone</td></tr>
               <tr><th>keeps</th><td>nothing, and you leave by closing the page</td></tr>
             </tbody>
           </table>
           <div className="pp-go">
             <button onClick={join} disabled={stage === "joining"}>{stage === "joining" ? "joining" : "join as a board"}</button>
-            <p>your phone may ask to allow motion</p>
+            <p>{kind() === "android" ? "your phone asks to use the camera. that's only to switch the torch on and off, and no picture is ever taken" : "your phone may ask to allow motion"}</p>
           </div>
         </>
       )}
@@ -170,6 +191,10 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
               </button>
             ))}
           </div>
+          <p className="pp-label">torch</p>
+          <p className={torch === "off" ? "pp-lamp" : "pp-lamp on"}>
+            {torch === "off" ? "off" : torch === "on" ? "on, the light on the back" : "on. this phone's torch is out of reach, so the screen is the light"}
+          </p>
           <footer className="pp-foot">
             <span>{tilt ? `tilt ${tilt.beta.toFixed(0)} ${tilt.gamma.toFixed(0)}` : motionDenied ? "motion wasn't allowed, so no tilt" : "this phone sends no tilt"}</span>
             <span>keep this page open</span>

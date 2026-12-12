@@ -1,6 +1,6 @@
 // The playground at /play (DESIGN.md, mock C2): your own phone joins our QNX demo board through this page's QR, and
 // the page shows only that phone (the relay's watcher, PLAN piece 11a). The 3D phone copies yours; the buttons ask
-// QNX to buzz it or write on it, and QNX does the write. Says "live" only while QNX and your phone really are.
+// QNX to buzz it, write on it, flip its torch or beep it, and QNX does the write. Says "live" only while QNX and your phone really are.
 import { useEffect, useState, type ReactNode } from "react";
 import { QUIET_MS, useWatcher } from "./useWatcher.ts";
 import { Nav } from "./Site.tsx";
@@ -41,7 +41,7 @@ export function Play() {
   const n = live?.phone ?? "1";
   const path = (f: string) => `/dev/phone/${n}/${f}`;
   const held = live ? [...live.held].sort() : [];
-  const ago = live?.buzz ? Math.round((now - live.buzz.at) / 1000) : 0;
+  const ago = (at: number) => `${Math.round((now - at) / 1000)} s ago`;
   const can = !!live && !quiet;
 
   const stateLine =
@@ -71,7 +71,7 @@ export function Play() {
             <Value name="buttons" side="l" file={path("buttons")} on={!quiet && held.length > 0} idle={!live || quiet}
               value={live ? (held.length ? `${held.join(" ")} down` : "none down") : "nothing yet"} />
             <Value name="buzzer" side="l" file={path("buzz")} idle
-              value={live?.buzz ? `${live.buzz.ms} ms, ${ago} s ago` : "not buzzed yet"}>
+              value={live?.buzz ? `${live.buzz.ms} ms, ${ago(live.buzz.at)}` : "not buzzed yet"}>
               <button className="go" disabled={!can} onClick={() => ask("buzz")}>buzz it from QNX<code>echo {BUZZ_MS} &gt; {path("buzz")}</code></button>
             </Value>
           </div>
@@ -97,8 +97,13 @@ export function Play() {
 
           <div className="side">
             <Value name="tilt" side="r" file={path("tilt")} on={!!live?.tilt && !quiet} idle={!live?.tilt || quiet} value={live?.tilt ?? "nothing yet"} />
-            <Value name="torch" side="r" file={path("torch")} idle value="not built yet" />
-            <Value name="speaker" side="r" file={path("sound")} idle value="not built yet" />
+            <Value name="torch" side="r" file={path("torch")} on={!!live?.torch && !quiet} idle={!live?.torch || quiet} value={live?.torch ? "on" : "off"}>
+              <button className="go" disabled={!can} onClick={() => ask("torch")}>{live?.torch ? "switch it off" : "switch it on"} from QNX<code>echo {live?.torch ? 0 : 1} &gt; {path("torch")}</code></button>
+            </Value>
+            <Value name="speaker" side="r" file={path("sound")} idle
+              value={live?.sound ? `${live.sound.hz} Hz for ${live.sound.ms} ms, ${ago(live.sound.at)}` : "no tone yet"}>
+              <button className="go" disabled={!can} onClick={() => ask("beep")}>beep it from QNX<code>echo 440 300 &gt; {path("sound")}</code></button>
+            </Value>
           </div>
         </div>
       </main>

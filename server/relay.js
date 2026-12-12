@@ -4,7 +4,7 @@
 //   wss://<site>/ws?role=phone&code=ABCD  -> { t: "status", board, phone }
 //   wss://<site>/ws?role=watch[&tag=T]    -> { t: "watch", code, url }   (the playground, on the demo board only)
 // A watcher gets a private tag in its join link. It sees only phones that joined with that tag: what they send QNX
-// and what QNX sends them. It can ask QNX for two writes on them; QNX does the writing (byodd's "ask").
+// and what QNX sends them. It can ask QNX for a few writes on them; QNX does the writing (byodd's "ask").
 // A tag outlives its page by a minute, so the landing page can hand its phone to /play (&tag=T takes it over).
 const KEEP_TAG_MS = 60_000;
 import { randomInt } from "node:crypto";
@@ -14,7 +14,7 @@ const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O: they read as 1 and 0
 const CAPS = new Set(["motion", "buttons", "screen", "buzz", "torch", "sound"]);
 const FROM_PHONE = new Set(["motion", "button"]);
 const TO_PHONE = new Set(["buzz", "torch", "screen", "sound"]);
-const ASKS = new Set(["buzz", "hello"]);
+const ASKS = new Set(["buzz", "hello", "torch", "beep"]);
 const BEAT_GONE_MS = 20_000;
 const boards = new Map(); // code -> { ws, phones: Map<id, ws>, watchers: Map<tag, ws>, next }
 

@@ -120,6 +120,11 @@ demo.json({ t: "buzz", phone: "2", ms: 300 });
 assert.deepEqual(await mine.next(), { t: "buzz", phone: "2", ms: 300 });
 assert.deepEqual(await w.next(), { t: "buzz", phone: "2", ms: 300 });
 await nothingFor(other, 100);
+w.json({ t: "ask", what: "torch" });
+assert.deepEqual(await demo.next(), { t: "ask", phone: "2", what: "torch" });
+demo.json({ t: "torch", phone: "2", on: true });
+assert.deepEqual(await mine.next(), { t: "torch", phone: "2", on: true });
+assert.deepEqual(await w.next(), { t: "torch", phone: "2", on: true });
 // The landing page hands its tag to /play: the page closes, a new watcher takes the tag and the same phone.
 demo.json({ t: "screen", phone: "2", text: "hello from QNX" });
 await mine.next(); await w.next();

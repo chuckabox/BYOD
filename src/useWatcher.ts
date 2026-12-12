@@ -13,6 +13,8 @@ export type Live = {
   held: Set<string>;
   screen: string[];
   buzz?: { ms: number; at: number };
+  torch: boolean;
+  sound?: { hz: number; ms: number; at: number };
   seen: number;
   shake: number;
 };
@@ -42,7 +44,7 @@ export function useWatcher(tag?: string) {
           if (m.t === "status") return { stage: "off" };
           if (m.t === "joined") {
             alpha0.current = undefined;
-            return { stage: "live", url, live: { phone: m.phone, held: new Set(), screen: [], seen: Date.now(), shake: 0 } };
+            return { stage: "live", url, live: { phone: m.phone, held: new Set(), screen: [], torch: false, seen: Date.now(), shake: 0 } };
           }
           if (s.stage !== "live" || ("phone" in m && m.phone !== s.live.phone)) return s;
           if (m.t === "left") return { stage: "left", url };
@@ -60,6 +62,10 @@ export function useWatcher(tag?: string) {
           } else if (m.t === "buzz") {
             live.buzz = { ms: m.ms, at: Date.now() };
             live.shake++;
+          } else if (m.t === "torch") {
+            live.torch = m.on;
+          } else if (m.t === "sound") {
+            live.sound = { hz: m.hz, ms: m.ms, at: Date.now() };
           }
           return { ...s, live };
         });
