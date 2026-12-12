@@ -57,7 +57,7 @@ export function Play() {
       <main className="play" aria-labelledby="play">
         <div className="bar">
           <h1 id="play">playground</h1>
-          <p>Your own phone, live on our QNX. Tip it, tap a to d, or press a button here.</p>
+          <p>Your own phone, live on our QNX. Tip it and tap a to d to watch QNX read it, and press a button here to have QNX write back.</p>
           <span className={live && !quiet ? "state live" : state.stage === "waiting" ? "state live" : "state"} aria-live="polite">
             <i aria-hidden="true" />{stateLine}
           </span>

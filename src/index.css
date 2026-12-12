@@ -81,7 +81,7 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .why h2 { font-weight: 500; font-size: clamp(2rem, 1.2rem + 2vw, 4rem); letter-spacing: -0.02em; line-height: 1.05; text-wrap: balance; }
 .why h2 b { font-weight: 800; }
 .why p { max-width: 62ch; }
-.why p + p { margin-top: 1rem; color: var(--soft); }
+.why p + p { margin-top: 1rem; }
 
 /* set it up */
 .setup { display: grid; grid-template-columns: minmax(14rem, 26rem) 1fr; gap: 2rem clamp(2rem, 1rem + 4vw, 5rem); padding: clamp(4rem, 2rem + 5vw, 8.5rem) var(--pad) 0; }

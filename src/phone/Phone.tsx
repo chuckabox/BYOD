@@ -181,7 +181,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
         <>
           {text && <><p className="pp-label">screen, last seen</p><pre className="pp-sheet stale">{text}</pre></>}
           <p className="pp-msg" aria-live="polite">
-            {phone ? "The QNX you joined has stopped. Its last screen is greyed out so it's never taken for live." : "There's no QNX with this code right now. Check it's running, then try again."}
+            {phone ? "The QNX you joined has stopped. Its last screen is greyed out below." : "There's no QNX with this code right now. Check it's running, then try again."}
           </p>
           <div className="pp-go">
             <button onClick={join}>try again</button>

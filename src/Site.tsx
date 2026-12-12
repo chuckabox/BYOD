@@ -12,12 +12,12 @@ const ALARM = '\nwhile true; do\n  set -- $(cat /dev/phone/1/tilt)\n  [ "${1%.*}
 const LEFT = [
   ["screen", "8 lines of text from QNX", "screen"],
   ["buttons a to d", "tap, and QNX reads it", "buttons"],
-  ["buzzer", "buzzes for as long as you say", "buzz"],
+  ["buzzer", "buzzes for up to 2 seconds", "buzz"],
 ] as const;
 const RIGHT = [
-  ["torch", "your LED, on the back", "torch"],
-  ["tilt and shake", "the motion sensor", "tilt"],
-  ["speaker", "a tone at any pitch", "sound"],
+  ["torch", "your LED, on the back (not built yet)", "torch"],
+  ["tilt", "which way the phone leans", "tilt"],
+  ["speaker", "a tone at any pitch (not built yet)", "sound"],
 ] as const;
 
 function useStatus() {
@@ -64,7 +64,7 @@ export function Site() {
     <section className="why" aria-labelledby="why">
       <h2 id="why">for anyone who wants to build hardware <b>and has no board yet.</b></h2>
       <div>
-        <p>A light that blinks, a button, a tilt alarm: that's where everyone starts. A board costs money, takes a week to ship and needs wiring before any of it works. Your phone already has a screen, a buzzer, a torch and a tilt sensor, and BYOD lends them to QNX. So students, teachers, hobbyists and hackathon teams can start the day they decide to.</p>
+        <p>Most people's first hardware project is a light that blinks or a button that does something. That needs a board, and a board costs money, takes a week or so to arrive and then needs wiring (which is why we built this). Your phone already has a screen, a buzzer, buttons and a tilt sensor, and BYOD lends them to QNX. So students, teachers, hobbyists and hackathon teams can start the same day they decide to.</p>
         <p>QNX is the operating system BlackBerry makes for machines that mustn't freeze, like cars and medical gear. Since QNX 8.0 it's free for learning and hobby work.</p>
       </div>
     </section>
@@ -74,7 +74,7 @@ export function Site() {
       <div>
         <h2>try it on our QNX. <b>bring your own device.</b></h2>
         {mine.stage === "live" ? (
-          <p>Your phone is a board on our QNX now. Tip it or tap a key, and watch QNX see it in the playground.</p>
+          <p>Your phone is a board on our QNX now. Open the playground to watch QNX read it as you tip it and tap a key.</p>
         ) : "url" in mine ? (
           <p>Point your phone's camera at this code and tap join. Your phone becomes the next board for the QNX on our PC, and QNX says hello on its screen.</p>
         ) : (
@@ -122,9 +122,9 @@ export function Site() {
             <p>You need a PC and a phone. QNX, VirtualBox and BYOD are all free.</p>
           </div>
           <ol>
-            <li><b>get QNX 8.0</b><span>Sign up for QNX Everywhere (free for learning and hobby work), install QNX SDP 8.0 with QNX Software Center, and start a QNX virtual machine. We use VirtualBox; the steps are in <a href={REPO}>the repo</a>.</span></li>
-            <li><b>start BYOD on it</b><span>Build byodd from the repo, copy it onto QNX and run it. It joins this site and gets a code.</span><code>byodd {relay}</code></li>
-            <li><b>scan its code</b><span>It draws a QR in the QNX shell. Point your phone's camera at it and tap join. Your phone says it's connected, and QNX lists it.</span><code>cat /dev/phone/pair</code></li>
+            <li><b>get QNX 8.0</b><span>Sign up for QNX Everywhere, install QNX SDP 8.0 (QNX's own toolkit) with QNX Software Center, and start a QNX virtual machine. We use VirtualBox, and the steps are in <a href={REPO}>the repo</a>.</span></li>
+            <li><b>start BYOD on it</b><span>Build byodd (BYOD's program for QNX) from the repo, copy it onto QNX and run it. byodd joins this site and gets a code.</span><code>byodd {relay}</code></li>
+            <li><b>scan its code</b><span>byodd draws a QR code in the QNX shell. Point your phone's camera at it and tap join. Your phone says it's connected, and QNX lists it.</span><code>cat /dev/phone/pair</code></li>
             <li><b>write a program</b><span>Your phone's parts are files now, so any program can use them. Start below.</span></li>
           </ol>
         </section>
@@ -143,11 +143,11 @@ export function Site() {
           </div>
           <table>
             <tbody>
-              <tr><th>inputs</th><td>tilt and shake, four buttons<code>files: tilt, motion, buttons</code></td></tr>
-              <tr><th>outputs</th><td>8 × 32 text screen, buzzer, torch, speaker<code>files: screen, buzz, torch, sound</code></td></tr>
-              <tr><th>phones</th><td>as many as join, numbered in order<code>/dev/phone/1, /dev/phone/2 and so on</code></td></tr>
-              <tr><th>dropouts</th><td>lock the phone and QNX is told it's gone, so it never gets old numbers<code>status: gone</code></td></tr>
-              <tr><th>works on</th><td>Android Chrome does all of it. On an iPhone, Safari plays the buzz as a short tone and has no torch</td></tr>
+              <tr><th>inputs</th><td>tilt and four buttons<code>files: tilt, buttons</code></td></tr>
+              <tr><th>outputs</th><td>a screen of 8 lines of 32 characters, and a buzzer (the torch and speaker aren't built yet)<code>files: screen, buzz</code></td></tr>
+              <tr><th>phones</th><td>up to 32, numbered in the order they join<code>/dev/phone/1, /dev/phone/2 and so on</code></td></tr>
+              <tr><th>dropouts</th><td>lock the phone, and a second and a half later its files answer "Host is down", so a program never reads old numbers<code>EHOSTDOWN</code></td></tr>
+              <tr><th>works on</th><td>Android Chrome does all of it. An iPhone can't vibrate from a web page, so Safari plays the buzz as a short tone</td></tr>
               <tr><th>price</th><td>the phone in your pocket</td></tr>
             </tbody>
           </table>
