@@ -426,9 +426,15 @@ body:has(.joined-pop[open]) .drawn { view-transition-name: none; }
 .lab .body figure img, .lab .body figure video { display: block; width: 100%; height: auto; border-radius: 8px; background: var(--sheet); outline: 1px solid oklch(0 0 0 / 0.1); outline-offset: -1px; }
 .lab .body figure video { max-width: 26rem; } /* the clips are portrait-ish; full width would fill the screen */
 .lab .body figcaption { margin-top: 0.5rem; font-size: 0.85em; color: var(--soft); max-width: 60ch; }
-.lab .body details { margin: 1rem 0; padding: 0.8rem 1.1rem; background: var(--sheet); border-radius: 8px; }
-.lab .body summary { cursor: pointer; font-weight: 600; }
-.lab .body details pre { background: var(--ground); }
+.lab .body .reveal { margin: 1rem 0; padding: 0.8rem 1.1rem 1rem; background: var(--sheet); border-radius: 8px; }
+.lab .body .reveal pre { background: var(--ground); }
+/* the answer is always laid out, blurred until shown, so showing it moves nothing */
+.lab .body .ans { transition: filter 200ms var(--ease-out), opacity 200ms var(--ease-out); }
+.lab .body .ans[inert] { filter: blur(7px); opacity: 0.55; user-select: none; }
+.lab .body .show { display: grid; font: inherit; font-weight: 600; color: var(--ink); background: var(--ground); border: 0; border-radius: 6px; padding: 0.45rem 0.8rem; cursor: pointer; }
+.lab .body .show span { grid-area: 1 / 1; } /* both labels share one cell, so the button keeps its width */
+.lab .body .show[aria-expanded="true"] span:first-child, .lab .body .show[aria-expanded="false"] span:last-child { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .lab .body .ans { transition: none; } }
 @media (max-width: 900px) {
   .lab .cols { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .lab aside { position: static; }

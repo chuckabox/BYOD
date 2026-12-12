@@ -34,9 +34,12 @@ export function parse(src: string) {
       out.push(src.endsWith(".mp4")
         ? `<figure><video src="${src}" width="720" height="640" muted autoplay loop playsinline preload="metadata" aria-label="${alt}"></video><figcaption>${alt}</figcaption></figure>`
         : `<figure><img src="${src}" width="1440" height="960" alt="${alt}" loading="lazy" /><figcaption>${alt}</figcaption></figure>`);
-    } else if ((m = l.match(/^<(\/?)details>$|^<summary>(.*)<\/summary>$/))) { // a folded answer
+    } else if ((m = l.match(/^<(\/?)details>$|^<summary>(.*)<\/summary>$/))) {
+      // A folded answer, shown blurred in place instead: opening a fold would move everything under it.
       flush();
-      out.push(m[2] !== undefined ? `<summary>${inline(m[2])}</summary>` : `<${m[1]}details>`);
+      out.push(m[2] !== undefined
+        ? '<button type="button" class="show" aria-expanded="false"><span>show the answer</span><span>hide the answer</span></button><div class="ans" inert>'
+        : m[1] ? "</div></div>" : '<div class="reveal">');
     } else if ((m = l.match(/^(#{1,3}) (.*)/))) {
       flush();
       if (m[1] === "##") { out = []; steps.push({ title: m[2], time: "", out }); }
@@ -102,7 +105,13 @@ export function Codelab() {
               ))}
             </ol>
           </aside>
-          <article className="body">
+          <article className="body" onClick={(e) => { // the challenge's show-the-answer button
+            const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".reveal .show");
+            if (!b) return;
+            const open = b.getAttribute("aria-expanded") !== "true";
+            b.setAttribute("aria-expanded", String(open));
+            (b.nextElementSibling as HTMLElement).inert = !open;
+          }}>
             {lab.steps.map((s, i) => (
               <section key={s.title} aria-labelledby={`step-${i + 1}`}>
                 <h2 id={`step-${i + 1}`}>{i + 1}. {s.title}</h2>

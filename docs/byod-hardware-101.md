@@ -456,7 +456,7 @@ Write a tilt alarm in the shell that flashes the torch while the phone is tipped
 before you open the answer.
 
 <details>
-<summary>One answer</summary>
+<summary>Show the answer</summary>
 
 ```
 while true; do
