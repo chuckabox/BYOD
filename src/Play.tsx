@@ -64,7 +64,7 @@ export function Play() {
   // The status line, above the phone it's about (mock L1 of mocks/play-demo.html).
   const status: [string, ReactNode, string?] =
     state.stage === "finding" && !isDemo ? ["", "\u00a0"] : // blank until known, so no placeholder words swap out
-    state.stage === "off" ? ["", "our QNX is offline"] :
+    state.stage === "off" ? ["", "our QNX is offline", "probably restarting, back in a few minutes"] :
     isDemo ? (live && !quiet ? ["live", `the demo phone is phone ${n} on our QNX. drag it to tilt, click a to d`] : ["", "demo phone: drag it to tilt, click a to d", "it joins our QNX the moment you touch it, like a real phone"]) :
     !live ? ["", "QNX is live, waiting for your phone"] :
     quiet ? ["", `phone ${n} is offline: its screen locked, its page closed or it lost signal`] : ["live", `phone ${n}, connected to our QNX`];
@@ -145,7 +145,7 @@ export function Play() {
             ) : state.stage === "finding" && location.hash ? (
               <div className="carry handover" aria-label="connecting to your phone"><PhoneDrawing screen={["connected to QNX"]} tilt="0 0" /></div>
             ) : state.stage === "off" ? (
-              <p className="play-off">Our QNX is offline, so there's nothing to join. This page tries again every few seconds, or you can <a href="/#setup">set up BYOD on your own QNX</a>.</p>
+              <p className="play-off">Leave this page open and it joins QNX again by itself, or <a href="/#setup">set up BYOD on your own QNX</a>.</p>
             ) : null}
           </div>
 

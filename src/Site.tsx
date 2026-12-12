@@ -136,11 +136,11 @@ export function Site() {
         ) : mine.stage !== "off" ? ( // the usual case, shown while it loads too, so the words never swap
           <p>Point your phone's camera at this code and tap join. Your phone becomes the next board for the QNX on our PC, and QNX says hello on its screen.</p>
         ) : (
-          <p>Our QNX runs on our own PC (its licence keeps it off rented cloud servers), so it isn't always on. When it is, its code shows here for you to scan. Or set up your own below.</p>
+          <p>Our QNX runs on our own PC (its licence keeps it off rented cloud servers), and it's offline right now, most likely restarting. Its code shows here by itself the moment it's back. Or set up your own below.</p>
         )}
         <p className={status?.live ? "state live" : "state"}>
           <i key={phones} aria-hidden="true" />
-          {status === undefined ? "\u00a0" /* blank until known: no placeholder words that swap */ : status.live ? `QNX 8.0 is live right now, ${phones} ${phones === 1 ? "phone" : "phones"} joined` : "QNX is offline"}
+          {status === undefined ? "\u00a0" /* blank until known: no placeholder words that swap */ : status.live ? `QNX 8.0 is live right now, ${phones} ${phones === 1 ? "phone" : "phones"} joined` : "QNX is offline, probably restarting"}
         </p>
       </div>
       {mine.stage === "live" ? (
@@ -149,7 +149,7 @@ export function Site() {
           <a className="go" href={`/play#${tagOf(mine.url)}`}>{mineAll.length > 1 ? "see your phones live" : "see your phone live"}<code>in the playground, with QNX</code></a>
         </div>
       ) : "url" in mine ? <a className="qr-link" href={mine.url}><JoinQR url={mine.url} /></a> : (
-        <div className="qr-link qr-wait">{mine.stage === "off" && "QNX is offline, so there's no code to scan."}</div> // holds the code's place while it loads, so nothing moves
+        <div className="qr-link qr-wait">{mine.stage === "off" && "no code to scan until QNX is back"}</div> // holds the code's place while it loads, so nothing moves
       )}
       {"url" in mine && <JoinedPopup phone={newest} count={mineAll.length} play={`/play#${tagOf(mine.url)}`} />}
     </section>
