@@ -11,4 +11,11 @@ const relay: Plugin = {
   },
 };
 
-export default defineConfig({ plugins: [react(), relay], server: { host: true } });
+// The app's script blocks the first paint, so a page-to-page transition (the phone carrying over into the
+// playground) lands on a page that already has its phone. Vite drops the attribute from index.html, so it goes back here.
+const renderBlocking: Plugin = {
+  name: "render-blocking",
+  transformIndexHtml: { order: "post", handler: (html) => html.replace('<script type="module" crossorigin', '<script type="module" blocking="render" crossorigin') },
+};
+
+export default defineConfig({ plugins: [react(), relay, renderBlocking], server: { host: true } });

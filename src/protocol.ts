@@ -22,5 +22,5 @@ export type Watch = { t: "watch"; code: string; url: string }; // url: the join 
 export type Joined = { t: "joined"; phone: PhoneId; caps: Cap[]; kind: Hello["kind"] };
 export type Left = { t: "left"; phone: PhoneId };
 export type ToWatcher = Watch | Joined | Left | Status | ((Motion | Button) & { phone: PhoneId }) | Buzz | Torch | Screen | Sound;
-export type Ask = { t: "ask"; what: "buzz" | "hello" | "torch" | "beep" }; // QNX does the write (byodd), never the relay
+export type Ask = { t: "ask"; phone: PhoneId; what: "buzz" | "hello" | "torch" | "beep" }; // phone: one that joined with this page's tag // QNX does the write (byodd), never the relay
 export type SiteStatus = { live: boolean; phones: number; join?: { code: string; url: string } }; // join: the demo board

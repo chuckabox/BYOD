@@ -111,16 +111,18 @@ mine.json({ t: "button", id: "A", down: true });
 assert.deepEqual(await demo.next(), { t: "button", id: "A", down: true, phone: "2" });
 assert.deepEqual(await w.next(), { t: "button", id: "A", down: true, phone: "2" });
 // An ask goes to QNX for the watcher's own phone only, and never straight to the phone.
-w.json({ t: "ask", what: "buzz" });
+w.json({ t: "ask", phone: "2", what: "buzz" });
 assert.deepEqual(await demo.next(), { t: "ask", phone: "2", what: "buzz" });
 await nothingFor(mine, 100);
-w.json({ t: "ask", what: "rm -rf" });
+w.json({ t: "ask", phone: "2", what: "rm -rf" });
 await nothingFor(demo);
 demo.json({ t: "buzz", phone: "2", ms: 300 });
 assert.deepEqual(await mine.next(), { t: "buzz", phone: "2", ms: 300 });
 assert.deepEqual(await w.next(), { t: "buzz", phone: "2", ms: 300 });
 await nothingFor(other, 100);
-w.json({ t: "ask", what: "torch" });
+w.json({ t: "ask", phone: "1", what: "torch" }); // not a phone of this page: ignored
+await nothingFor(demo);
+w.json({ t: "ask", phone: "2", what: "torch" });
 assert.deepEqual(await demo.next(), { t: "ask", phone: "2", what: "torch" });
 demo.json({ t: "torch", phone: "2", on: true });
 assert.deepEqual(await mine.next(), { t: "torch", phone: "2", on: true });
@@ -156,6 +158,14 @@ await new Promise((r) => setTimeout(r, 50));
 
 // A phone leaving is reported; a board leaving tells its phones.
 p1.close();
+assert.deepEqual(await a.next(), { t: "left", phone: "1", reason: "closed" });
+// The next phone to join takes the freed number, so a busy board never runs out of them.
+const p4 = open(`role=phone&code=${code.code}`);
+await new Promise((r) => p4.on("open", r));
+p4.json({ t: "hello", caps: [], kind: "other" });
+assert.deepEqual(await p4.next(), { t: "status", board: "live", phone: "1" });
+assert.equal((await a.next()).phone, "1");
+p4.close();
 assert.deepEqual(await a.next(), { t: "left", phone: "1", reason: "closed" });
 b.close();
 assert.deepEqual(await q1.next(), { t: "status", board: "gone" });

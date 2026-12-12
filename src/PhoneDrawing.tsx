@@ -4,8 +4,9 @@ const KEYS = [["a", 42, 420], ["b", 210, 420], ["c", 42, 530], ["d", 210, 530]] 
 
 const SAMPLE = ["hello from QNX", "tilt to steer the", "cursor, tap a to", "fire"];
 
-// screen: lines QNX wrote (empty shows the waiting line); tilt: the footer's numbers; torch: the page's torch row.
-export function PhoneDrawing({ pressed = "", screen = SAMPLE, tilt = "12 -4", torch = false }: { pressed?: string; screen?: string[]; tilt?: string; torch?: boolean }) {
+// screen: lines QNX wrote (empty shows the waiting line); tilt: the footer's numbers; torch: the page's torch row;
+// phone: the number in its top bar.
+export function PhoneDrawing({ pressed = "", screen = SAMPLE, tilt = "12 -4", torch = false, phone = "1" }: { pressed?: string; screen?: string[]; tilt?: string; torch?: boolean; phone?: string }) {
   return (
     <svg viewBox="0 0 400 820" role="img" aria-label="A phone running the BYOD page: a screen of text from QNX and four buttons, a to d">
       <defs>
@@ -22,7 +23,7 @@ export function PhoneDrawing({ pressed = "", screen = SAMPLE, tilt = "12 -4", to
       <rect x="16" y="16" width="366" height="788" rx="50" fill="#d5d7d8" />
       <circle cx="199" cy="44" r="9" fill="#050506" />
       <text x="42" y="104" fontFamily={F} fontWeight="700" fontSize="24" fill="#161718">BYOD</text>
-      <text x="122" y="104" fontFamily={F} fontSize="20" fill="#4b4e52">phone 1</text>
+      <text x="122" y="104" fontFamily={F} fontSize="20" fill="#4b4e52">phone {phone}</text>
       <circle cx="318" cy="97" r="7" fill="#ff5a1f" />
       <text x="332" y="104" fontFamily={F} fontWeight="700" fontSize="18" fill="#161718">live</text>
       <line x1="42" y1="124" x2="358" y2="124" stroke="#8e9195" />

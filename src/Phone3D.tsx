@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 export type Orientation = { alpha: number; beta: number; gamma: number };
 
 const rad = Math.PI / 180;
-const SLABS = 6; // layers that fill the rounded corners; four flat sides make the straight edges
+const SLABS = 16; // layers that fill the rounded corners (enough that their steps don't show); four flat sides make the straight edges
 
 // The browser's orientation is a rotation Rz(alpha) Rx(beta) Ry(gamma) from the phone to the earth (east, north,
 // up). We look at it like someone facing the phone held upright: earth up is screen up, and the phone's screen

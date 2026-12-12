@@ -11,6 +11,7 @@
   --mono: "Chivo Mono", ui-monospace, monospace;
   --pad: clamp(1.25rem, 0.5rem + 3vw, 3.5rem);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* on-screen movement (animate skill) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* entering (animate skill) */
   color-scheme: light;
   scrollbar-gutter: stable; /* the page never shifts when a scrollbar comes or goes */
   scrollbar-color: var(--line) var(--ground); /* the scrollbar in the page's own greys */
@@ -187,6 +188,28 @@ body:has(.pp.lit) { background: #fff; }
 .go code { display: block; font-size: 0.8em; color: var(--soft); margin-top: 0.2em; }
 .joined-box { display: grid; gap: 1.2rem; justify-items: start; align-self: center; }
 .joined-box .pp-ok { margin: 0; font-size: 1.4em; }
+/* the pop-up when your phone joins (mock B): the sheet panel over a dimmed page, your phone drawn beside the words */
+.joined-pop { margin: auto; border: 0; padding: 0; background: var(--sheet); color: var(--ink); border-radius: 14px; width: min(52rem, calc(100% - 2.5rem)); max-height: calc(100% - 2.5rem);
+  box-shadow: 0 2px 6px rgba(0,0,0,.12), 0 24px 60px rgba(0,0,0,.22); opacity: 1; transform: none;
+  transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out), overlay 260ms allow-discrete, display 260ms allow-discrete; }
+.joined-pop::backdrop { background: rgba(22, 23, 24, 0.45); opacity: 1; transition: opacity 260ms var(--ease-out), overlay 260ms allow-discrete, display 260ms allow-discrete; }
+/* out: the same way it came in, a little shorter, so closing never holds you up */
+.joined-pop:not([open]) { opacity: 0; transform: translateY(0.5rem) scale(0.98); transition-duration: 180ms; }
+.joined-pop:not([open])::backdrop { opacity: 0; transition-duration: 180ms; }
+@starting-style { .joined-pop[open] { opacity: 0; transform: translateY(0.75rem) scale(0.97); } .joined-pop[open]::backdrop { opacity: 0; } }
+.jp-in { display: grid; grid-template-columns: clamp(9rem, 6rem + 6vw, 14rem) 1fr; gap: clamp(1.6rem, 1rem + 2vw, 2.8rem); align-items: center; padding: clamp(1.6rem, 1rem + 1.5vw, 2.6rem); }
+.jp-phone svg { display: block; width: 100%; height: auto; transform: rotate(-4deg); filter: drop-shadow(0 14px 24px rgba(0,0,0,.25)); }
+.jp-tag { display: inline-block; background: var(--ink); color: var(--sheet); font-weight: 700; font-size: 1.05em; padding: 0.15em 0.5em 0.2em; border-radius: 6px; }
+.joined-pop h2 { font-weight: 800; font-size: clamp(2.4rem, 1.6rem + 2.6vw, 4.2rem); letter-spacing: -0.03em; line-height: 1; margin: 0.9rem 0 0.8rem; }
+.joined-pop p { font-weight: 500; font-size: 1.15em; line-height: 1.45; max-width: 40ch; }
+.jp-do { display: flex; flex-wrap: wrap; gap: 0.8rem 1.4rem; align-items: center; margin-top: 1.8rem; }
+.jp-go { display: inline-grid; background: var(--ink); color: var(--ground); border-radius: 14px; padding: 0.9rem 1.4rem; font-weight: 700; font-size: 1.15em; text-decoration: none; transition: transform 120ms ease-out, background-color 120ms ease-out; }
+.jp-go code { font-size: 0.72em; font-weight: 500; color: #b9bcbf; margin-top: 0.15em; }
+.jp-go:active { transform: scale(0.96); }
+.jp-stay { font: inherit; font-weight: 600; background: none; border: 0; padding: 0.6rem 0; color: var(--soft); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .jp-go:hover { background: #2a2c2e; } .jp-stay:hover { color: var(--ink); } }
+@media (max-width: 700px) { .jp-in { grid-template-columns: 1fr; } .jp-phone { width: 8.5rem; } }
+@media (prefers-reduced-motion: reduce) { @starting-style { .joined-pop[open] { transform: none; } } .joined-pop:not([open]) { transform: none; } .jp-go { transition: none; } }
 .go:active:not(:disabled) { transform: scale(0.96); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
 .go:disabled { opacity: 0.55; cursor: not-allowed; }
 .play-centre { display: grid; place-items: center; min-height: clamp(24rem, 14rem + 22vw, 42rem); }
@@ -202,7 +225,7 @@ body:has(.pp.lit) { background: #fff; }
 .p3-face, .p3-back, .p3-slab { position: absolute; inset: 0; border-radius: 16% / 7.8%; backface-visibility: hidden; }
 .p3-face { transform: translateZ(calc(var(--thick) / 2)); }
 .p3-face svg { display: block; width: 100%; height: 100%; }
-.p3-slab { background: #26272b; backface-visibility: visible; }
+.p3-slab { background: #2c2e32; backface-visibility: visible; }
 .p3-back { transform: rotateY(180deg) translateZ(calc(var(--thick) / 2)); background: linear-gradient(100deg, #34363b, #1e1f22 40%, #2b2d31); box-shadow: inset 0 0 0 1.5px #55575d; }
 .p3-back i { position: absolute; top: 4%; left: 8%; width: 30%; aspect-ratio: 1; border-radius: 22%; background: #17181a; box-shadow: inset 0 0 0 2px #3c3e43; }
 /* the straight edges: flat bands between the corners, so a phone seen edge-on has a solid side */
@@ -232,3 +255,44 @@ body:has(.pp.lit) { background: #fff; }
   .next { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .p3-body, .go, .p3-back b, .p3-back s { transition: none; } }
+
+/* several phones on one code (mock A of mocks/play-many.html): every phone small and moving, the picked one big */
+.strip { display: flex; flex-wrap: wrap; gap: 1rem 1.6rem; align-items: end; margin-top: 1.4rem; }
+.thumb { font: inherit; background: none; border: 0; padding: 0; color: var(--ink); display: grid; gap: 0.5rem; justify-items: center; cursor: pointer; }
+.thumb .mini { width: clamp(3.4rem, 2.6rem + 1.4vw, 4.6rem); }
+.thumb .mini .p3 { padding: 0; perspective: 600px; }
+.thumb .mini .p3-body { --thick: 0.4rem; }
+.thumb .tag { font-weight: 700; padding: 0.15em 0.5em 0.2em; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--ink); transition: background-color 150ms ease, color 150ms ease; }
+.thumb[aria-pressed="true"] .tag { background: var(--ink); color: var(--sheet); }
+.thumb:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 8px; }
+.add { display: grid; grid-template-columns: clamp(4rem, 3rem + 1.6vw, 5.4rem) minmax(0, 16rem); gap: 0.9rem; align-items: center; background: var(--sheet); border-radius: 10px; padding: 0.6rem 1rem 0.6rem 0.6rem; font-weight: 600; color: var(--ink); text-decoration: none; }
+.add .qr { border-radius: 4px; }
+
+/* motion (animate skill): each moment has one job, eases out, and has a reduced-motion version */
+/* values tick: a value that just changed flashes, so you see what QNX just did */
+.val.tick { animation: tick 700ms var(--ease-out); border-radius: 4px; width: fit-content; padding-inline: 0.15em; margin-inline: -0.15em; }
+@keyframes tick { from { background-color: rgba(255, 90, 31, 0.28); } to { background-color: rgba(255, 90, 31, 0); } }
+/* the live dot rings once when a phone joins or leaves */
+.state.live i { animation: ring 800ms var(--ease-out); }
+@keyframes ring { from { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0.6); } to { box-shadow: 0 0 0 0.7em rgba(255, 90, 31, 0); } }
+/* the join moment: "connected" arrives where the QR was */
+.joined-box { transition: opacity 300ms var(--ease-out), translate 300ms var(--ease-out); }
+@starting-style { .joined-box { opacity: 0; translate: 0 0.6rem; } }
+/* first load: the name and the drawn phone arrive once (translate, so the phone's own tip still works) */
+#hero { animation: arrive 600ms var(--ease-out) both; }
+.drawn { animation: arrive 800ms var(--ease-out) 120ms both; }
+@keyframes arrive { from { opacity: 0; translate: 0 1.2rem; } }
+/* the phone carries over: from the landing page (or the join pop-up) into the playground */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+.drawn, .carry { view-transition-name: phone; }
+body:has(.joined-pop[open]) .drawn { view-transition-name: none; }
+.joined-pop[open] .jp-phone { view-transition-name: phone; }
+::view-transition-group(phone) { animation-duration: 500ms; animation-timing-function: var(--ease-in-out); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
+.handover { width: min(100%, 20rem); opacity: 0.85; }
+@media (prefers-reduced-motion: reduce) {
+  .val.tick, .state.live i { animation: none; }
+  .joined-box { transition: opacity 200ms ease; translate: none; }
+  #hero, .drawn { animation-name: fade; }
+  @keyframes fade { from { opacity: 0; } }
+}

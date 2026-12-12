@@ -1,11 +1,11 @@
 // The playground's link to the relay (role=watch, PLAN.md "The contracts"): a join link with a private tag, and
-// everything about the one phone that joined through it. Used by /play and by the landing page's QR, which hands
-// its tag to /play so the same phone carries on there.
+// everything about the phones that joined through it (any number: a friend can scan the same code and add theirs).
+// Used by /play and by the landing page's QR, which hands its tag to /play so the same phones carry on there.
 import { useEffect, useRef, useState } from "react";
 import type { Ask, ToWatcher } from "./protocol.ts";
 import type { Orientation } from "./Phone3D.tsx";
 
-export const QUIET_MS = 2000; // no word from the phone for this long: say so, never show its old numbers as current
+export const QUIET_MS = 2000; // no word from a phone for this long: say so, never show its old numbers as current
 export type Live = {
   phone: string;
   o?: Orientation;
@@ -21,14 +21,15 @@ export type Live = {
 export type State =
   | { stage: "finding" | "off" }
   | { stage: "waiting" | "left"; url: string }
-  | { stage: "live"; url: string; live: Live };
+  | { stage: "live"; url: string; phones: Live[] }; // in the order they joined
 
+const fresh = (phone: string): Live => ({ phone, held: new Set(), screen: [], torch: false, seen: Date.now(), shake: 0 });
 
 // tag: carry on with a tag from the landing page (/play#TAG); the relay keeps one for a minute after its page closes.
 export function useWatcher(tag?: string) {
   const [state, setState] = useState<State>({ stage: "finding" });
   const ws = useRef<WebSocket>(null);
-  const alpha0 = useRef<number>(undefined);
+  const alpha0 = useRef(new Map<string, number>()); // each phone starts facing us, whichever way it pointed
 
   useEffect(() => {
     let retry: ReturnType<typeof setTimeout>;
@@ -42,16 +43,22 @@ export function useWatcher(tag?: string) {
         setState((s) => {
           if (m.t === "watch") return { stage: "waiting", url: (url = m.url) };
           if (m.t === "status") return { stage: "off" };
+          const phones = s.stage === "live" ? s.phones : [];
           if (m.t === "joined") {
-            alpha0.current = undefined;
-            return { stage: "live", url, live: { phone: m.phone, held: new Set(), screen: [], torch: false, seen: Date.now(), shake: 0 } };
+            alpha0.current.delete(m.phone);
+            return { stage: "live", url, phones: [...phones.filter((p) => p.phone !== m.phone), fresh(m.phone)] };
           }
-          if (s.stage !== "live" || ("phone" in m && m.phone !== s.live.phone)) return s;
-          if (m.t === "left") return { stage: "left", url };
-          const live = { ...s.live, seen: Date.now() };
+          const at = phones.findIndex((p) => "phone" in m && p.phone === m.phone);
+          if (at < 0) return s;
+          if (m.t === "left") {
+            const rest = phones.filter((_, i) => i !== at);
+            return rest.length ? { stage: "live", url, phones: rest } : { stage: "left", url };
+          }
+          const live = { ...phones[at], seen: Date.now() };
           if (m.t === "motion") {
-            alpha0.current ??= m.alpha; // start facing us, whichever way the phone pointed when it joined
-            live.o = { alpha: m.alpha - alpha0.current, beta: m.beta, gamma: m.gamma };
+            const a0 = alpha0.current.get(m.phone) ?? m.alpha;
+            alpha0.current.set(m.phone, a0);
+            live.o = { alpha: m.alpha - a0, beta: m.beta, gamma: m.gamma };
             live.tilt = `${m.beta.toFixed(1)} ${m.gamma.toFixed(1)}`;
           } else if (m.t === "button") {
             live.held = new Set(live.held);
@@ -67,7 +74,7 @@ export function useWatcher(tag?: string) {
           } else if (m.t === "sound") {
             live.sound = { hz: m.hz, ms: m.ms, at: Date.now() };
           }
-          return { ...s, live };
+          return { stage: "live", url, phones: phones.map((p, i) => (i === at ? live : p)) };
         });
       };
       socket.onclose = () => {
@@ -80,8 +87,8 @@ export function useWatcher(tag?: string) {
     return () => { done = true; clearTimeout(retry); ws.current?.close(); };
   }, []);
 
-  const ask = (what: Ask["what"]) => {
-    const m: Ask = { t: "ask", what };
+  const ask = (phone: string, what: Ask["what"]) => {
+    const m: Ask = { t: "ask", phone, what };
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(m));
   };
   return { state, ask };

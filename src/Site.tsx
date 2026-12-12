@@ -4,6 +4,7 @@ import type { SiteStatus } from "./protocol.ts";
 import { PhoneDrawing } from "./PhoneDrawing.tsx";
 import { HeroShell, useHeroShell } from "./HeroShell.tsx";
 import { JoinQR } from "./JoinQR.tsx";
+import { JoinedPopup } from "./JoinedPopup.tsx";
 import { tagOf, useWatcher } from "./useWatcher.ts";
 
 const REPO = "https://github.com/chuckabox/QNX-Hackathon";
@@ -59,6 +60,8 @@ export function Site() {
   const phones = status?.phones ?? 0;
   const hero = useHeroShell();
   const { state: mine } = useWatcher(); // the QR carries a tag, so this page knows when your phone joins
+  const mineAll = mine.stage === "live" ? mine.phones.map((p) => p.phone) : [];
+  const newest = mineAll.at(-1);
   const relay = location.origin.replace(/^http/, "ws");
   const why = (
     <section className="why" aria-labelledby="why">
@@ -81,16 +84,17 @@ export function Site() {
           <p>Our QNX runs on our own PC (its licence keeps it off rented cloud servers), so it isn't always on. When it is, its code shows here for you to scan. Or set up your own below.</p>
         )}
         <p className={status?.live ? "state live" : "state"}>
-          <i aria-hidden="true" />
+          <i key={phones} aria-hidden="true" />
           {status === undefined ? "checking for QNX" : status.live ? `QNX 8.0 is live right now, ${phones} ${phones === 1 ? "phone" : "phones"} joined` : "QNX is off right now"}
         </p>
       </div>
       {mine.stage === "live" ? (
         <div className="joined-box">
-          <p className="pp-ok"><i aria-hidden="true" />connected. you're phone {mine.live.phone}.</p>
-          <a className="go" href={`/play#${tagOf(mine.url)}`}>see your phone live<code>in the playground, with QNX</code></a>
+          <p className="pp-ok"><i aria-hidden="true" />{mineAll.length > 1 ? `connected: phones ${mineAll.join(", ")}.` : `connected. you're phone ${newest}.`}</p>
+          <a className="go" href={`/play#${tagOf(mine.url)}`}>{mineAll.length > 1 ? "see your phones live" : "see your phone live"}<code>in the playground, with QNX</code></a>
         </div>
       ) : "url" in mine && <a className="qr-link" href={mine.url}><JoinQR url={mine.url} /></a>}
+      {"url" in mine && <JoinedPopup phone={newest} count={mineAll.length} play={`/play#${tagOf(mine.url)}`} />}
     </section>
   );
 
@@ -145,7 +149,7 @@ export function Site() {
             <tbody>
               <tr><th>inputs</th><td>tilt, motion (how hard it's pushed or shaken) and four buttons<code>files: tilt, motion, buttons</code></td></tr>
               <tr><th>outputs</th><td>a screen of 8 lines of 32 characters, a buzzer, the torch and a speaker<code>files: screen, buzz, torch, sound</code></td></tr>
-              <tr><th>phones</th><td>up to 32, numbered in the order they join<code>/dev/phone/1, /dev/phone/2 and so on</code></td></tr>
+              <tr><th>phones</th><td>up to 32 at once, each taking the lowest free number, and a friend's phone can join from the same code<code>/dev/phone/1, /dev/phone/2 and so on</code></td></tr>
               <tr><th>dropouts</th><td>lock the phone, and a second and a half later its files answer "Host is down", so a program never reads old numbers. Its status file says live or gone<code>EHOSTDOWN, status</code></td></tr>
               <tr><th>works on</th><td>Android Chrome does all of it. A web page on an iPhone can't vibrate or reach the torch, so Safari plays the buzz as a short tone and lights the whole screen for the torch</td></tr>
               <tr><th>price</th><td>the phone in your pocket</td></tr>

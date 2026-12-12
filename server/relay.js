@@ -16,7 +16,7 @@ const FROM_PHONE = new Set(["motion", "button"]);
 const TO_PHONE = new Set(["buzz", "torch", "screen", "sound"]);
 const ASKS = new Set(["buzz", "hello", "torch", "beep"]);
 const BEAT_GONE_MS = 20_000;
-const boards = new Map(); // code -> { ws, phones: Map<id, ws>, watchers: Map<tag, ws>, next }
+const boards = new Map(); // code -> { ws, phones: Map<id, ws>, watchers: Map<tag, ws> }
 
 const send = (ws, msg) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(msg));
 const parse = (data) => { try { const m = JSON.parse(data); return m && typeof m.t === "string" ? m : null; } catch { return null; } };
@@ -43,7 +43,7 @@ function origin(req) {
 
 function onBoard(ws, req, open) {
   const code = newCode();
-  const board = { ws, phones: new Map(), watchers: new Map(), next: 1, open, url: `${origin(req)}/j/${code}` };
+  const board = { ws, phones: new Map(), watchers: new Map(), open, url: `${origin(req)}/j/${code}` };
   boards.set(code, board);
   send(ws, { t: "code", code, url: board.url });
   ws.on("message", (data) => {
@@ -73,7 +73,9 @@ function onPhone(ws, code) {
     if (!m) return;
     if (id === null) {
       if (m.t !== "hello") return;
-      id = String(board.next++);
+      let n = 1;
+      while (board.phones.has(String(n))) n++; // the lowest free number, so a busy demo board never runs out
+      id = String(n);
       board.phones.set(id, ws);
       if (typeof m.watch === "string" && board.watchers.has(m.watch.toUpperCase())) ws.tag = m.watch.toUpperCase();
       const caps = Array.isArray(m.caps) ? m.caps.filter((c) => CAPS.has(c)) : [];
@@ -116,8 +118,10 @@ function onWatch(ws, want) {
   ws.on("message", (data) => {
     const m = parse(data);
     if (!m || m.t !== "ask" || !ASKS.has(m.what) || Date.now() - last < 250) return; // 250 ms: no flood of buzzes
+    const phone = board.phones.get(String(m.phone)); // one of the phones that joined through this page, never another
+    if (phone?.tag !== tag) return;
     last = Date.now();
-    for (const [id, phone] of board.phones) if (phone.tag === tag) send(board.ws, { t: "ask", phone: id, what: m.what });
+    send(board.ws, { t: "ask", phone: String(m.phone), what: m.what });
   });
   ws.on("close", () => {
     if (board.watchers.get(tag) !== ws) return;

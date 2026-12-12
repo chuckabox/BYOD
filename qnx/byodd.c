@@ -35,7 +35,7 @@ struct _iofunc_ocb;
 #include <sys/iofunc.h>
 #include <sys/neutrino.h>
 
-#define MAX_PHONES 32 // ponytail: ids are never reused within a run; restart byodd after 32 joins
+#define MAX_PHONES 32 // at once: the relay gives a joining phone the lowest number not in use
 
 enum kind { PAIR, STATUS, TILT, MOTION, BUTTONS, BUZZ, SCREEN, TORCH, SOUND };
 
@@ -158,10 +158,15 @@ static void on_message(const char *m) {
         char id[8], path[64];
         if (str_field(m, "phone", id, sizeof id)) return;
         int n = atoi(id);
-        if (n < 1 || n > MAX_PHONES || phones[n].id) return;
+        if (n < 1 || n > MAX_PHONES || (phones[n].id && phones[n].live)) return;
         p = &phones[n];
+        // A number freed by a phone that left goes to the next one to join. Its files stay; nothing of the old
+        // phone's carries over to the new one.
+        int reuse = p->id != 0;
         p->id = n;
         p->live = 1;
+        p->has_tilt = p->has_motion = p->torch = 0;
+        p->held = p->tapped = 0;
         p->last_ms = now_ms();
         static const struct { const char *name; enum kind kind; size_t at; mode_t mode; } files[] = {
             {"status", STATUS, offsetof(struct phone, status), 0444},   {"tilt", TILT, offsetof(struct phone, tilt), 0444},
@@ -169,7 +174,7 @@ static void on_message(const char *m) {
             {"buzz", BUZZ, offsetof(struct phone, buzz), 0222},         {"screen", SCREEN, offsetof(struct phone, screen), 0222},
             {"torch", TORCH, offsetof(struct phone, torch_file), 0222}, {"sound", SOUND, offsetof(struct phone, sound), 0222},
         };
-        for (size_t i = 0; i < sizeof files / sizeof files[0]; i++) {
+        for (size_t i = 0; !reuse && i < sizeof files / sizeof files[0]; i++) {
             snprintf(path, sizeof path, "/dev/phone/%d/%s", n, files[i].name);
             attach((struct file *)((char *)p + files[i].at), files[i].kind, p, path, files[i].mode);
         }
