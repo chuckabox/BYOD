@@ -9,7 +9,8 @@
 //   /dev/phone/<n>/screen   write: text to show on the phone
 //   /dev/phone/<n>/torch    write: 1 on, 0 off (a phone with no torch lights its screen instead)
 //   /dev/phone/<n>/sound    write: "hz ms", a tone (20 to 20000 Hz, 1 to 2000 ms)
-// A phone that left, or sent nothing for -t ms, reads as gone (EHOSTDOWN), never as old numbers (CLAUDE.md rule 2).
+// A phone that left, or sent nothing for -t ms, reads as gone (EHOSTDOWN), never as old numbers (CLAUDE.md rule 2),
+// and a write to it fails the same way, so a program that only writes (blink) learns it too.
 // Every phone file works with select() and ionotify(): a program can sleep until something changes instead of
 // polling. status wakes it when the phone goes gone or comes back (within -t ms plus a 100 ms check); tilt and
 // motion on each new sample, buttons on each press or release, and all three when the phone goes gone too (their
@@ -433,7 +434,7 @@ static int io_write(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb) {
 // A write to a phone's buzz, screen, torch or sound file, sent on to the phone. The playground's asks come here
 // too, so its "buzz it" does exactly what `echo 300 > /dev/phone/1/buzz` does.
 static int to_phone(struct phone *p, enum kind kind, char *data) {
-    if (!p->live) return EHOSTDOWN;
+    if (!fresh(p)) return EHOSTDOWN; // a locked or silent phone fails like one that left, so a writer learns it
     char out[1024];
     if (kind == BUZZ) {
         long ms = strtol(data, NULL, 10);
