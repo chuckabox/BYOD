@@ -1,10 +1,13 @@
 // The site at /: the spec sheet (DESIGN.md). Says "live" only while a real QNX board is connected (CLAUDE.md rule 4).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SiteStatus } from "./protocol.ts";
 import { PhoneDrawing } from "./PhoneDrawing.tsx";
 import { HeroShell, useHeroShell } from "./HeroShell.tsx";
+import { JoinQR } from "./JoinQR.tsx";
 
 const REPO = "https://github.com/chuckabox/QNX-Hackathon";
+// Runs as it is on QNX's shell with today's byodd.
+const ALARM = '\nwhile true; do\n  set -- $(cat /dev/phone/1/tilt)\n  [ "${1%.*}" -gt 30 ] &&\n    echo 300 > /dev/phone/1/buzz\n  sleep 0.2\ndone';
 const LEFT = [
   ["screen", "8 lines of text from QNX", "screen"],
   ["buttons a to d", "tap, and QNX reads it", "buttons"],
@@ -21,10 +24,26 @@ function useStatus() {
   useEffect(() => {
     const get = () => fetch("/api/status").then((r) => r.json()).then(setS, () => setS(undefined));
     get();
-    const t = setInterval(get, 5000);
+    const t = setInterval(get, 2000);
     return () => clearInterval(t);
   }, []);
   return s;
+}
+
+// "phone N just joined" for a few seconds whenever the demo board's phone count goes up.
+function useJustJoined(phones: number) {
+  const [just, setJust] = useState<number>();
+  const last = useRef(phones);
+  useEffect(() => {
+    if (phones > last.current) {
+      setJust(phones);
+      const t = setTimeout(() => setJust(undefined), 6000);
+      last.current = phones;
+      return () => clearTimeout(t);
+    }
+    last.current = phones;
+  }, [phones]);
+  return just;
 }
 
 function Callout({ name, what, file, side, on }: { name: string; what: string; file: string; side: "l" | "r"; on: boolean }) {
@@ -41,11 +60,41 @@ export function Site() {
   const status = useStatus();
   const phones = status?.phones ?? 0;
   const hero = useHeroShell();
+  const just = useJustJoined(phones);
+  const relay = location.origin.replace(/^http/, "ws");
+  const why = (
+    <section className="why" aria-labelledby="why">
+      <h2 id="why">for anyone who wants to build hardware <b>and has no board yet.</b></h2>
+      <div>
+        <p>A light that blinks, a button, a tilt alarm: that's where everyone starts. A board costs money, takes a week to ship and needs wiring before any of it works. Your phone already has a screen, a buzzer, a torch and a tilt sensor, and BYOD lends them to QNX. So students, teachers, hobbyists and hackathon teams can start the day they decide to.</p>
+        <p>QNX is the operating system BlackBerry makes for machines that mustn't freeze, like cars and medical gear. Since QNX 8.0 it's free for learning and hobby work.</p>
+      </div>
+    </section>
+  );
+  const join = (
+    <section className="join" aria-live="polite">
+      <div>
+        <h2>try it on our QNX. <b>bring your own device.</b></h2>
+        {status?.join ? (
+          <p>Point your phone's camera at this code and tap join. Your phone becomes the next board for the QNX on our PC, and QNX says hello on its screen.</p>
+        ) : (
+          <p>Our QNX runs on our own PC (its licence keeps it off rented cloud servers), so it isn't always on. When it is, its code shows here for you to scan. Or set up your own below.</p>
+        )}
+        <p className={status?.live ? "state live" : "state"}>
+          <i aria-hidden="true" />
+          {status === undefined ? "checking for QNX" : status.live ? `QNX 8.0 is live right now, ${phones} ${phones === 1 ? "phone" : "phones"} joined` : "QNX is off right now"}
+        </p>
+        {just && <p className="joined">phone {just} just joined</p>}
+      </div>
+      {status?.join && <a className="qr-link" href={status.join.url}><JoinQR url={status.join.url} /></a>}
+    </section>
+  );
+
   return (
     <>
       <nav className="nav">
         <a className="brand" href="/">BYOD</a>
-        <a href="#specs">how it works<small>the files QNX sees</small></a>
+        <a href="#setup">set it up<small>from QNX to your phone</small></a>
         <a href={REPO}>codelab<small>hardware 101</small></a>
         <a href={REPO}>source<small>github, MIT</small></a>
       </nav>
@@ -65,17 +114,29 @@ export function Site() {
           </div>
         </section>
 
-        <section className="join" aria-live="polite">
+        {join}
+        {why}
+
+        <section className="setup" aria-labelledby="setup">
           <div>
-            <h2>join from your own phone. <b>bring your own device.</b></h2>
-            <p>Start BYOD on QNX and it gives you a code and a link. Open the link on your phone and it joins as the next board (there's nothing to install).</p>
+            <h2 id="setup">set it up</h2>
+            <p>You need a PC and a phone. QNX, VirtualBox and BYOD are all free.</p>
           </div>
-          <p className={status?.live ? "state live" : "state"}>
-            <i aria-hidden="true" />
-            {status === undefined ? "checking for QNX" : status.live ? `QNX 8.0 is live right now, ${phones} ${phones === 1 ? "phone" : "phones"} joined` : "QNX is off right now"}
-          </p>
+          <ol>
+            <li><b>get QNX 8.0</b><span>Sign up for QNX Everywhere (free for learning and hobby work), install QNX SDP 8.0 with QNX Software Center, and start a QNX virtual machine. We use VirtualBox; the steps are in <a href={REPO}>the repo</a>.</span></li>
+            <li><b>start BYOD on it</b><span>Build byodd from the repo, copy it onto QNX and run it. It joins this site and gets a code.</span><code>byodd {relay}</code></li>
+            <li><b>scan its code</b><span>It draws a QR in the QNX shell. Point your phone's camera at it and tap join. Your phone says it's connected, and QNX lists it.</span><code>cat /dev/phone/pair</code></li>
+            <li><b>write a program</b><span>Your phone's parts are files now, so any program can use them. Start below.</span></li>
+          </ol>
         </section>
 
+        <section className="first" aria-labelledby="first">
+          <h2 id="first">your first program<br />is one line</h2>
+          <div className="programs">
+          <pre><i># tip the phone</i>{"\n"}$ cat /dev/phone/1/tilt{"\n"}<em>12 -4</em>{"\n"}<i># make it buzz</i>{"\n"}$ echo 300 &gt; /dev/phone/1/buzz</pre>
+          <pre><i># a tilt alarm: buzz when it tips past 30 degrees</i>{ALARM}</pre>
+          </div>
+        </section>
         <section className="specs" aria-labelledby="specs">
           <div>
             <h2 id="specs">specifications</h2>
@@ -93,10 +154,6 @@ export function Site() {
           </table>
         </section>
 
-        <section className="first" aria-labelledby="first">
-          <h2 id="first">your first program<br />is one line</h2>
-          <pre><i># tip the phone</i>{"\n"}$ cat /dev/phone/1/tilt{"\n"}<em>12 -4</em>{"\n"}<i># make it buzz</i>{"\n"}$ echo 300 &gt; /dev/phone/1/buzz</pre>
-        </section>
       </main>
 
       <footer className="foot">

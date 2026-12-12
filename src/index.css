@@ -71,6 +71,28 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .join h2 { font-weight: 500; font-size: clamp(2rem, 1.2rem + 2vw, 4rem); letter-spacing: -0.02em; line-height: 1.05; text-wrap: balance; }
 .join h2 b { font-weight: 800; }
 .join > div > p { margin-top: 0.8rem; max-width: 52ch; }
+.join .state { margin-top: 1.4rem; }
+.joined { display: inline-block; font-weight: 700; background: var(--signal); color: var(--ink); padding: 0.35rem 0.8rem; border-radius: 8px; }
+.qr-link { display: block; width: clamp(10rem, 6rem + 9vw, 17rem); align-self: center; }
+.qr { display: block; width: 100%; height: auto; border-radius: 10px; }
+
+/* who it's for */
+.why { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 1.2fr); gap: 2rem clamp(2rem, 1rem + 4vw, 5rem); margin: 0 var(--pad); padding: clamp(3rem, 2rem + 3vw, 6rem) 0; }
+.why h2 { font-weight: 500; font-size: clamp(2rem, 1.2rem + 2vw, 4rem); letter-spacing: -0.02em; line-height: 1.05; text-wrap: balance; }
+.why h2 b { font-weight: 800; }
+.why p { max-width: 62ch; }
+.why p + p { margin-top: 1rem; color: var(--soft); }
+
+/* set it up */
+.setup { display: grid; grid-template-columns: minmax(14rem, 26rem) 1fr; gap: 2rem clamp(2rem, 1rem + 4vw, 5rem); padding: clamp(4rem, 2rem + 5vw, 8.5rem) var(--pad) 0; }
+.setup h2 { font-weight: 600; font-size: clamp(2.2rem, 1.5rem + 1.8vw, 3.5rem); letter-spacing: -0.02em; line-height: 1; }
+.setup h2 + p { margin-top: 1rem; max-width: 30ch; }
+.setup ol { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+.setup li { counter-increment: step; display: grid; grid-template-columns: 3rem 1fr; gap: 0.25rem 1rem; padding: 1.1rem 0; border-top: 1px solid var(--line); }
+.setup li::before { content: counter(step); grid-row: span 3; font-weight: 700; font-variant-numeric: tabular-nums; }
+.setup li b { font-weight: 700; }
+.setup li span { max-width: 62ch; }
+.setup li code { font-size: 0.85em; color: var(--soft); overflow-wrap: anywhere; }
 .state { display: flex; gap: 0.6rem; align-items: center; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .state i { width: 0.7em; height: 0.7em; border-radius: 50%; border: 1.5px solid var(--ink); }
 .state.live i { background: var(--signal); border-color: var(--signal); }
@@ -85,7 +107,8 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .specs td code { display: block; font-size: 0.85em; color: var(--soft); margin-top: 0.15rem; }
 
 /* first program */
-.first { padding-bottom: clamp(4rem, 2rem + 5vw, 8.5rem); }
+.specs { padding-bottom: clamp(4rem, 2rem + 5vw, 8.5rem); }
+.programs { display: grid; gap: 1rem; min-width: 0; }
 .first pre { background: var(--sheet); border-radius: 10px; padding: clamp(1.25rem, 0.8rem + 1.5vw, 2.5rem) clamp(1.25rem, 0.8rem + 2vw, 3rem); font-size: clamp(0.95rem, 0.7rem + 0.8vw, 1.65rem); line-height: 1.65; overflow-x: auto; }
 .first pre i { font-style: normal; color: var(--soft); }
 .first pre em { font-style: normal; font-weight: 600; color: var(--signal-text); }
@@ -100,7 +123,8 @@ code, pre { font-family: var(--mono); font-weight: 400; }
   .side { padding: 0; gap: 1.4rem; justify-content: start; }
   .callout.l, .callout.r { text-align: left; padding: 0; }
   .callout::before { display: none; }
-  .join, .specs, .first { grid-template-columns: 1fr; }
+  .join, .specs, .first, .why, .setup { grid-template-columns: 1fr; }
+  .qr-link { justify-self: start; }
   .state { white-space: normal; }
   .nav { flex-wrap: wrap; }
   .nav .brand { flex-basis: 100%; }
@@ -125,6 +149,8 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .pp-go button:active:not(:disabled) { transform: scale(0.96); }
 .pp-go button:disabled { opacity: 0.6; cursor: progress; }
 .pp-go p { font-size: 0.85em; color: var(--soft); }
+.pp-ok { display: flex; gap: 0.6rem; align-items: center; margin-top: 1.2rem; font-size: 1.25em; font-weight: 700; line-height: 1.2; }
+.pp-ok i { flex: none; width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--signal); }
 .pp-label { font-size: 0.9em; color: var(--soft); margin: 1.1rem 0 0.5rem; }
 .pp-sheet { background: var(--sheet); border-radius: 10px; padding: 1.1rem; min-height: 11.5rem; font-size: 1rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .pp-sheet.stale { color: var(--stale); }
@@ -132,7 +158,7 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .pp-keys button { height: 7.2rem; border: 0; border-radius: 18px; background: var(--key); color: var(--ink); font: inherit; font-weight: 500; font-size: 3rem; touch-action: manipulation; user-select: none; cursor: pointer;
   box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 8px 18px rgba(0,0,0,.12); transition: transform 80ms ease-out, box-shadow 80ms ease-out; }
 .pp-keys button.down { background: var(--signal); transform: translateY(2px); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
-.pp-foot { margin-top: auto; padding-top: 0.9rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9em; color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pp-foot { margin-top: auto; padding-top: 0.9rem; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9em; color: var(--soft); flex-wrap: wrap; font-variant-numeric: tabular-nums; }
 .pp-msg { margin-top: 1.4rem; font-size: 1.15em; line-height: 1.35; }
 .buzzing { outline: 0.5rem solid var(--signal); outline-offset: -0.5rem; }
 @media (prefers-reduced-motion: reduce) { .pp-keys button, .pp-go button, .drawn { transition: none; } .shake { animation: none; } .drawn.tipped { transform: rotate(-9deg); } }

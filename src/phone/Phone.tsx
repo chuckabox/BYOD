@@ -98,6 +98,7 @@ export function Phone({ code }: { code: string }) {
       if (m.t === "status") {
         setStage(m.board);
         if (m.phone) setPhone(m.phone);
+        if (m.board === "live" && canVibrate) navigator.vibrate(60); // a tap you can feel when it connects
       } else if (m.t === "buzz") {
         const ms = Math.min(Math.max(m.ms, 1), 2000);
         if (canVibrate) navigator.vibrate(ms);
@@ -152,6 +153,7 @@ export function Phone({ code }: { code: string }) {
 
       {live && (
         <>
+          <p className="pp-ok"><i aria-hidden="true" />connected to QNX. you're phone {phone}.</p>
           <p className="pp-label">screen</p>
           <pre className="pp-sheet">{text || "nothing from QNX yet"}</pre>
           <p className="pp-label">buttons</p>
