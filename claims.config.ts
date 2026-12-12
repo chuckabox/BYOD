@@ -15,6 +15,8 @@ export default {
     check_ms: () => num(/#define CHECK_MS (\d+)/),
     timeout_s: () => num(/timeout_ms = (\d+);/) / 1000,
     priority: () => num(/prio = (\d+);/),
+    // the checks in the QNX self-check, one check() call each
+    selftest_checks: () => count(readFileSync("qnx/selftest.c", "utf8"), /^\s+check\(/gm),
     // files in a folder:          pages: () => readdirSync("src/pages").length,
     // matches in a source file:   endpoints: () => count(readFileSync("api/ai.js", "utf8"), /export async function/g),
     // passing tests (Vitest):     tests: () => JSON.parse(execFileSync("npx", ["vitest", "run", "--reporter=json"], { encoding: "utf8", shell: true })).numPassedTests,

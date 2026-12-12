@@ -1,0 +1,12 @@
+qnx/selftest.c on our QNX VM against scripts/selftest-phone.mjs, through the live site, 12 Dec 2026:
+
+QNX byod 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+ok    phone 1 reads live
+ok    tilt reads two numbers
+ok    select() woke on a new tilt sample (after 32 ms)
+ok    a write from user 100 is refused
+ok    the same write is allowed once granted byod/write
+ok    a tap on a shows on buttons
+ok    a quiet phone reads "Host is down" 1505 ms after its last sample (limit 1600)
+ok    and its status says gone
+selftest: all passed

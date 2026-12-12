@@ -203,6 +203,22 @@ only gives a web page its motion sensors over HTTPS, so for phones put the site 
 
 </details>
 
+<details><summary>Check byodd on your QNX</summary>
+
+`qnx/selftest.c` checks byodd on a real QNX against a scripted phone: the phone reads live, tilt reads, `select()`
+wakes on a new sample, a tap shows on `buttons`, a write from user 100 is refused until granted `byod/write`, and a
+phone that goes quiet reads "Host is down" within the timeout. Copy `qnx\out\selftest` to `/data/byod/` like
+byodd, start byodd, then on the PC:
+
+```
+node scripts/selftest-phone.mjs <the code byodd shows>
+```
+
+and as soon as it says which phone it is, on QNX: `/data/byod/selftest 1`. Our run is in
+[docs/selftest.txt](docs/selftest.txt): all <!--claim:selftest_checks-->8<!--/claim--> checks passed.
+
+</details>
+
 ## Credits
 
 Built by Peter Ma for the [QNX Global Hackathon 2026](https://qnx.devpost.com/). The QR code generators are
