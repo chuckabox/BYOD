@@ -7,7 +7,6 @@ import { JoinQR, touch } from "./JoinQR.tsx";
 import { JoinedPopup } from "./JoinedPopup.tsx";
 import { tagOf, useWatcher } from "./useWatcher.ts";
 
-const REPO = "https://github.com/chuckabox/QNX-Hackathon"; // the public repo, once it exists
 const CODELAB = "/codelab";
 // The film's YouTube id. Empty until it's up: then the section shows the photos alone, never a play button that goes nowhere.
 const FILM = "";
@@ -74,8 +73,6 @@ export function Foot() {
       <span>BYOD, MIT licence</span>
       <nav aria-label="about BYOD">
         <a href={CODELAB}>the codelab</a>
-        <a href={`${REPO}#where-qnx-shows`}>where QNX shows</a>
-        <a href={`${REPO}/blob/main/CREDITS.md`}>credits</a>
       </nav>
       <a className="made" href="https://qnx.devpost.com/">made for the QNX Global Hackathon 2026</a>
       <p className="indep">BYOD is an independent project. It isn't made or endorsed by QNX or BlackBerry. QNX is a trademark of BlackBerry Limited.</p>
@@ -181,7 +178,7 @@ export function Site() {
     <section className="why" aria-labelledby="why">
       <h2 id="why">for anyone who wants to build hardware <b>and no microcontroller yet.</b></h2>
       <div>
-        <p>Most people's first hardware project is a light that blinks, or a button that makes something happen. For that you need a microcontroller (an Arduino or an ESP32, say). One costs money and takes days to arrive, and then you still have to wire it up. But your phone already has a screen, a buzzer, a light, buttons and a tilt sensor, so we built BYOD to let QNX use them. Students, teachers, hobbyists and hackathon teams can start the same day they decide to.</p>
+        <p>Most people's first hardware project is a light that blinks, or a button that makes something happen. For that you need a microcontroller (an Arduino or an ESP32, say). One costs money and takes days to arrive, and then you still have to wire it up. And buying one before you know if you'll even like it is a big first step, so it's easy to keep putting off. But your phone already has a screen, a buzzer, a light, buttons and a tilt sensor, so we built BYOD to let QNX use them. Students, teachers, hobbyists and hackathon teams can start the same day they decide to, with nothing to buy.</p>
         <p>QNX is the operating system BlackBerry makes for machines that mustn't freeze, like cars and medical gear. Since QNX 8.0 it's free for learning and hobby work.</p>
       </div>
     </section>

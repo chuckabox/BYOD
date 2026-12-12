@@ -27,12 +27,12 @@ function useNow() {
 
 // Small C programs (blink, button and buzzer are the codelab's), each run by our QNX for this phone. Pressed again, it stops.
 const PROGS: [Prog, string, string, string][] = [
-  ["blink", "blink it", "stop blinking", "the torch on and off every half second"],
-  ["button", "count my taps", "stop counting", "counts each tap of a to d on the phone's screen"],
-  ["keys", "a to d play notes", "stop the notes", "each key plays its own note"],
-  ["answer", "shake for an answer", "stop answering", "ask it a yes or no question, then shake it"],
-  ["theremin", "tilt to play a tune", "stop the tune", "tip it forward for higher notes, back for lower"],
-  ["buzzer", "play a scale", "stop the scale", "a scale on the speaker, then one buzz"],
+  ["blink", "lighthouse", "stop the lighthouse", "the torch flashes every half second"],
+  ["button", "tally counter", "stop counting", "counts each tap of a to d on the phone's screen"],
+  ["keys", "pocket piano", "close the piano", "a to d each play their own note"],
+  ["answer", "magic ball", "put the ball away", "ask a yes or no question, then shake the phone"],
+  ["theremin", "theremin", "stop the theremin", "tip it forward for higher notes, back for lower"],
+  ["buzzer", "do re mi", "stop the scale", "a scale on the speaker, then one buzz"],
 ];
 
 // A button's code line, or "sent to QNX" from the press until QNX's write comes back. Both share one cell, so the
@@ -202,7 +202,7 @@ export function Play() {
               <button className="go" disabled={!can} onClick={() => go("torch")}>{live?.torch ? "switch it off" : "switch it on"} from QNX<Sent on={sent === "torch"}>echo {live?.torch ? 0 : 1} &gt; {path("torch")}</Sent></button>
             </Value>
             <Value name="speaker" side="r" file={path("sound")} idle={!live?.sound || quiet} tick={String(live?.sound?.at ?? "")}
-              value={live?.sound ? `${live.sound.hz} Hz for ${live.sound.ms} ms, ${ago(live.sound.at)}` : "no tone yet"}>
+              value={live?.sound ? `${live.sound.hz} Hz, ${ago(live.sound.at)}` : "no tone yet"}>
               <button className="go" disabled={!can} onClick={() => go("beep")}>beep it from QNX<Sent on={sent === "beep"}>echo 440 300 &gt; {path("sound")}</Sent></button>
             </Value>
           </div>
