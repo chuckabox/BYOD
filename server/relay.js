@@ -55,6 +55,7 @@ function onBoard(ws, req, open) {
     send(phone, m);
     watch(board, phone, m);
     if (m.t === "screen") phone.lastScreen = m; // for a playground that takes over later
+    if (m.t === "torch") phone.lastTorch = m;
   });
   ws.on("close", () => {
     boards.delete(code);
@@ -108,6 +109,7 @@ function onWatch(ws, want) {
   for (const phone of board.phones.values()) if (phone.tag === tag) {
     send(ws, phone.joined);
     if (phone.lastScreen) send(ws, phone.lastScreen);
+    if (phone.lastTorch) send(ws, phone.lastTorch);
     for (const b of phone.held ?? []) send(ws, { t: "button", id: b, down: true, phone: phone.joined.phone });
   }
   let last = 0;

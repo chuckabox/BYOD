@@ -134,6 +134,7 @@ const w2 = open(`role=watch&tag=${tag}`);
 assert.deepEqual(await w2.next(), { t: "watch", code: codeD.code, url: wj.url });
 assert.deepEqual(await w2.next(), { t: "joined", phone: "2", caps: ["buttons", "buzz"], kind: "android" });
 assert.deepEqual(await w2.next(), { t: "screen", phone: "2", text: "hello from QNX" });
+assert.deepEqual(await w2.next(), { t: "torch", phone: "2", on: true }); // the torch is still on
 assert.deepEqual(await w2.next(), { t: "button", id: "A", down: true, phone: "2" }); // still held from before
 mine.json({ t: "button", id: "A", down: false });
 await demo.next();

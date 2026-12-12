@@ -171,8 +171,9 @@ body:has(.pp.lit) { background: #fff; }
 /* the playground (/play): mock C2. The faint grid is from TE's EP sample tool, the reference the owner picked. */
 .play-page { --grid: rgba(22, 23, 24, 0.055); background: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 28px 28px, var(--ground); min-height: 100svh; overflow-x: clip; /* a turned 3D phone may poke past the edge */ }
 .play { padding: 0 var(--pad) clamp(3rem, 2rem + 3vw, 5rem); }
-.bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.8rem clamp(1.5rem, 1rem + 2vw, 3.5rem); border-block: 1px solid var(--line); padding: 1rem 0; }
-.bar h1 { font-weight: 600; font-size: clamp(1.6rem, 1rem + 1.4vw, 2.8rem); letter-spacing: -0.02em; line-height: 1.05; }
+.bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.8rem clamp(1.5rem, 1rem + 2vw, 3.5rem); padding: 1.6rem 0 0.6rem; }
+/* the page's name as a label tag, like the "EP sample tool" block on TE's tool; no rules on this page, the grid is the line */
+.bar h1 { font-weight: 600; font-size: clamp(1.6rem, 1rem + 1.4vw, 2.8rem); letter-spacing: -0.02em; line-height: 1.05; background: var(--ink); color: var(--sheet); padding: 0.12em 0.42em 0.18em; border-radius: 6px; }
 .bar p { color: var(--soft); margin-right: auto; }
 .play .anatomy { margin-top: clamp(2rem, 1rem + 3vw, 4.5rem); }
 .play .side { gap: 2rem; }
@@ -196,6 +197,7 @@ body:has(.pp.lit) { background: #fff; }
 
 /* the 3D phone: the drawing on the front, a back, and slabs for the edge */
 .p3 { perspective: 1800px; padding: 6% 0; }
+.p3-view { transform: rotateX(-18deg); transform-style: preserve-3d; }
 .p3-body { --thick: calc(clamp(14rem, 8rem + 14vw, 36rem) * 0.085); position: relative; aspect-ratio: 400 / 820; transform-style: preserve-3d; transition: transform 90ms linear; }
 .p3-face, .p3-back, .p3-slab { position: absolute; inset: 0; border-radius: 16% / 7.8%; backface-visibility: hidden; }
 .p3-face { transform: translateZ(calc(var(--thick) / 2)); }
@@ -203,9 +205,25 @@ body:has(.pp.lit) { background: #fff; }
 .p3-slab { background: #26272b; backface-visibility: visible; }
 .p3-back { transform: rotateY(180deg) translateZ(calc(var(--thick) / 2)); background: linear-gradient(100deg, #34363b, #1e1f22 40%, #2b2d31); box-shadow: inset 0 0 0 1.5px #55575d; }
 .p3-back i { position: absolute; top: 4%; left: 8%; width: 30%; aspect-ratio: 1; border-radius: 22%; background: #17181a; box-shadow: inset 0 0 0 2px #3c3e43; }
-.next { margin: 0 var(--pad); padding: clamp(2.5rem, 2rem + 3vw, 5rem) 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 3rem; align-items: center; }
+/* the straight edges: flat bands between the corners, so a phone seen edge-on has a solid side */
+.p3-side { position: absolute; background: #2c2e32; backface-visibility: visible; }
+.p3-side.l, .p3-side.r { top: 7.8%; bottom: 7.8%; width: var(--thick); }
+.p3-side.t, .p3-side.b { left: 16%; right: 16%; height: var(--thick); }
+.p3-side.l { left: 0; transform-origin: left center; transform: translateZ(calc(var(--thick) / 2)) rotateY(90deg); }
+.p3-side.r { right: 0; transform-origin: right center; transform: translateZ(calc(var(--thick) / 2)) rotateY(-90deg); }
+.p3-side.t { top: 0; transform-origin: center top; transform: translateZ(calc(var(--thick) / 2)) rotateX(-90deg); }
+.p3-side.b { bottom: 0; transform-origin: center bottom; transform: translateZ(calc(var(--thick) / 2)) rotateX(90deg); }
+/* the torch: a small light beside the camera, and when it's on, its beam as two crossed planes out of the back */
+.p3-back { transform-style: preserve-3d; }
+.p3-back b { position: absolute; top: 7%; left: 44%; width: 7%; aspect-ratio: 1; border-radius: 50%; background: #4a4c50; box-shadow: inset 0 0 0 2px #2a2b2f; transition: background-color 120ms ease-out; }
+.p3-back s { position: absolute; top: 8.7%; left: calc(47.5% - 60%); width: 120%; height: 90%; transform-origin: center top; transform: rotateX(90deg); background: linear-gradient(rgba(255, 248, 225, 0.55), rgba(255, 248, 225, 0) 85%); clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%); opacity: 0; transition: opacity 120ms ease-out; pointer-events: none; backface-visibility: visible; }
+.p3-back s + s { transform: rotateZ(90deg) rotateX(90deg); }
+.lit .p3-back b { background: #fffbea; box-shadow: 0 0 0.6rem 0.25rem rgba(255, 246, 214, 0.85); }
+.lit .p3-back s { opacity: 1; }
+.next { margin: 0 var(--pad); padding: clamp(2.5rem, 2rem + 3vw, 5rem) 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 3rem; align-items: center; }
 .next h2 { font-weight: 600; font-size: clamp(1.6rem, 1rem + 1.6vw, 3rem); letter-spacing: -0.02em; line-height: 1.05; }
 .next p { max-width: 40ch; margin-top: 0.6rem; }
+.play-page .foot { border-top: 0; }
 .next pre { background: var(--sheet); border-radius: 10px; padding: 1.2rem 1.4rem; font-size: 0.85em; line-height: 1.6; }
 @media (max-width: 900px) {
   .play-centre { grid-column: 1 / -1; grid-row: 1; min-height: 0; margin-bottom: 2.5rem; }
@@ -213,4 +231,4 @@ body:has(.pp.lit) { background: #fff; }
   .callout .go, .callout.r .go { justify-self: start; }
   .next { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { .p3-body, .go { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .p3-body, .go, .p3-back b, .p3-back s { transition: none; } }

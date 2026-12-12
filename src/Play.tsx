@@ -79,8 +79,8 @@ export function Play() {
           <div className="play-centre">
             {live ? (
               <div key={live.shake} className={live.shake ? "shake" : undefined}>
-                <Phone3D o={live.o}>
-                  <PhoneDrawing pressed={quiet ? "" : held[0]} screen={live.screen} tilt={live.tilt ?? "0 0"} />
+                <Phone3D o={live.o} torch={live.torch && !quiet}>
+                  <PhoneDrawing pressed={quiet ? "" : held[0]} screen={live.screen} tilt={live.tilt ?? "0 0"} torch={live.torch} />
                 </Phone3D>
               </div>
             ) : state.stage === "waiting" || state.stage === "left" ? (

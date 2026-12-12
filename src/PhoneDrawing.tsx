@@ -1,11 +1,11 @@
 // The site's drawing of a phone running the BYOD page (DESIGN.md, "The surfaces"). Illustration only.
 const F = "Chivo, sans-serif";
-const KEYS = [["a", 42, 422], ["b", 210, 422], ["c", 42, 562], ["d", 210, 562]] as const;
+const KEYS = [["a", 42, 420], ["b", 210, 420], ["c", 42, 530], ["d", 210, 530]] as const;
 
 const SAMPLE = ["hello from QNX", "tilt to steer the", "cursor, tap a to", "fire"];
 
-// screen: lines QNX wrote (empty shows the waiting line); tilt: the footer's numbers.
-export function PhoneDrawing({ pressed = "", screen = SAMPLE, tilt = "12 -4" }: { pressed?: string; screen?: string[]; tilt?: string }) {
+// screen: lines QNX wrote (empty shows the waiting line); tilt: the footer's numbers; torch: the page's torch row.
+export function PhoneDrawing({ pressed = "", screen = SAMPLE, tilt = "12 -4", torch = false }: { pressed?: string; screen?: string[]; tilt?: string; torch?: boolean }) {
   return (
     <svg viewBox="0 0 400 820" role="img" aria-label="A phone running the BYOD page: a screen of text from QNX and four buttons, a to d">
       <defs>
@@ -37,15 +37,18 @@ export function PhoneDrawing({ pressed = "", screen = SAMPLE, tilt = "12 -4" }: 
         const dy = on ? 2 : 0;
         return (
           <g key={l}>
-            <rect x={x} y={y + dy} width="148" height="118" rx="20" fill="#000" opacity=".1" filter="url(#pd-soft)" />
-            <rect x={x} y={y + dy} width="148" height="118" rx="20" fill={on ? "#ff5a1f" : "#eeeeec"} />
-            <text x={x + 74} y={y + dy + 76} textAnchor="middle" fontFamily={F} fontWeight="500" fontSize="50" fill="#161718">{l}</text>
+            <rect x={x} y={y + dy} width="148" height="96" rx="20" fill="#000" opacity=".1" filter="url(#pd-soft)" />
+            <rect x={x} y={y + dy} width="148" height="96" rx="20" fill={on ? "#ff5a1f" : "#eeeeec"} />
+            <text x={x + 74} y={y + dy + 64} textAnchor="middle" fontFamily={F} fontWeight="500" fontSize="50" fill="#161718">{l}</text>
           </g>
         );
       })}
-      <line x1="42" y1="712" x2="358" y2="712" stroke="#8e9195" />
-      <text x="42" y="742" fontFamily={F} fontSize="17" fill="#4b4e52">tilt {tilt}</text>
-      <text x="358" y="742" textAnchor="end" fontFamily={F} fontSize="17" fill="#4b4e52">keep this page open</text>
+      <text x="42" y="660" fontFamily={F} fontSize="17" fill="#4b4e52">torch</text>
+      <rect x="42" y="672" width="316" height="38" rx="10" fill={torch ? "#ff5a1f" : "#f3f3f1"} />
+      <text x="58" y="697" fontFamily={F} fontWeight="600" fontSize="17" fill="#161718">{torch ? "on, the light on the back" : "off"}</text>
+      <line x1="42" y1="726" x2="358" y2="726" stroke="#8e9195" />
+      <text x="42" y="754" fontFamily={F} fontSize="17" fill="#4b4e52">tilt {tilt}</text>
+      <text x="358" y="754" textAnchor="end" fontFamily={F} fontSize="17" fill="#4b4e52">keep this page open</text>
       <rect x="150" y="780" width="100" height="5" rx="2.5" fill="#161718" />
       <rect x="16" y="16" width="366" height="788" rx="50" fill="url(#pd-glass)" />
     </svg>
