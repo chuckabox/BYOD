@@ -359,7 +359,11 @@ body:has(.pp.lit) { background: #fff; }
 .drawn, .carry { view-transition-name: phone; }
 body:has(.joined-pop[open]) .drawn { view-transition-name: none; }
 .joined-pop[open] .jp-phone { view-transition-name: phone; }
-::view-transition-group(phone) { animation-duration: 500ms; animation-timing-function: var(--ease-in-out); }
+::view-transition-group(phone) { animation-duration: 350ms; animation-timing-function: var(--ease-in-out); }
+/* a page with no phone: the old one goes, or the new one comes, with the page, not after it */
+::view-transition-old(phone):only-child, ::view-transition-new(phone):only-child { animation-duration: 200ms; }
+/* arriving from another of our pages, the first-load arrival would replay late after the page swap */
+.swapped #hero, .swapped .drawn { animation: none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
 .handover { width: min(100%, 20rem); opacity: 0.85; }
 @media (prefers-reduced-motion: reduce) {

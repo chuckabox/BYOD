@@ -9,7 +9,7 @@ const STEPS: Step[] = [
   { cmd: "cat /dev/phone/1/tilt", file: "tilt", out: "31 -6" },
   { cmd: "cat /dev/phone/1/buttons", file: "buttons", out: "a down" },
 ];
-const TYPE_MS = 38; // per character
+const TYPE_MS = 30; // per character
 const KEEP = 4; // shell lines kept on screen
 
 export type Hero = {
@@ -33,9 +33,8 @@ export function useHeroShell(): Hero {
     const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
     const push = (lines: Hero["lines"], line: Hero["lines"][number]) => [...lines, line].slice(-KEEP);
     (async () => {
-      for (;;) {
-        setH(START);
-        await wait(900);
+      await wait(500);
+      for (;;) { // no reset between rounds: the next command just scrolls the last one up, like a real shell
         for (const s of STEPS) {
           if (stop) return;
           // type the command, a character at a time (all at once with reduced motion)
@@ -46,20 +45,20 @@ export function useHeroShell(): Hero {
             await wait(TYPE_MS);
           }
           setH((p) => ({ ...p, typing: false, lines: [...p.lines.slice(0, -1), { text: s.cmd }] }));
-          await wait(350);
+          await wait(250);
           // the phone answers
           if (s.file === "screen") setH((p) => ({ ...p, screen: ["hello from QNX"] }));
           if (s.file === "buzz") setH((p) => ({ ...p, buzz: p.buzz + 1 }));
           if (s.file === "tilt") {
             setH((p) => ({ ...p, tipped: true, tilt: s.out! }));
-            await wait(700); // the tip lands before the number prints
+            await wait(450); // the tip lands before the number prints
           }
           if (s.file === "buttons") setH((p) => ({ ...p, pressed: "a" }));
           if (s.out) setH((p) => ({ ...p, lines: push(p.lines, { text: s.out!, out: true }) }));
-          await wait(1700);
+          await wait(1000);
           setH((p) => ({ ...p, pressed: "", tipped: false }));
+          await wait(250);
         }
-        await wait(1500);
       }
     })();
     return () => { stop = true; };

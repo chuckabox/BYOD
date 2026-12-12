@@ -1,6 +1,6 @@
 id: byod-hardware-101
 title: Hardware 101 on QNX 8.0, with your phone as the board
-summary: Blink an LED, read a button, build a tilt alarm and play a buzzer on QNX 8.0, with the phone in your pocket as the hardware. No board and no wiring.
+summary: Blink an LED, read a button, build a tilt alarm and play a buzzer on QNX 8.0, with the phone in your pocket as the hardware, so there's no board to buy and nothing to wire.
 categories: Getting Started, Camera & Sensors
 tags: beginner
 platforms: VirtualBox
@@ -20,8 +20,8 @@ to a sensor and beep a buzzer. In this codelab you write all four on QNX 8.0, wi
 in for one. Its torch is the LED, four keys on its screen are the buttons, its motion sensor is the tilt sensor and
 its speaker is the buzzer.
 
-It works through BYOD, a small program called `byodd` that runs on your QNX. Once your phone has paired, `byodd`
-shows it as plain files, so `cat /dev/phone/1/tilt` reads the tilt and `echo 1 > /dev/phone/1/torch` turns the torch
+It works through BYOD, whose QNX side is a small program called `byodd` that runs on your QNX. Once your phone has
+paired, `byodd` shows it as plain files, so `cat /dev/phone/1/tilt` reads the tilt and `echo 1 > /dev/phone/1/torch` turns the torch
 on. Every step works from the shell first, and then as a short C program.
 
 ### What you'll need
@@ -38,8 +38,8 @@ on. Every step works from the shell first, and then as a short C program.
 ### What you'll learn
 
 - How QNX makes a device look like files (a resource manager), and how to use one from the shell and from C.
-- How to write a program that notices when its device drops out, and sleeps until it comes back instead of
-  polling.
+- How to write a program that notices when its device drops out, and sleeps until it comes back (with no
+  checking over and over).
 
 ## Get QNX 8.0 and the tools
 Duration: 15:00
@@ -54,7 +54,7 @@ winget install Oracle.VirtualBox
 winget install Git.Git
 ```
 
-Close that window once they're in, so the next one picks up the new paths.
+Close that window once both have installed, so the next one picks up the new paths.
 
 ## Make a QNX virtual machine
 Duration: 10:00
@@ -220,7 +220,7 @@ This is the first program people write on any board. The torch is the LED, and `
 ./blink
 ```
 
-Press Ctrl-C to stop (it switches the torch off first). Here's the heart of `blink.c`:
+Press Ctrl-C to stop (it switches the torch off first). Here's the main loop of `blink.c`:
 
 ```c
 #include "../byod.h"
@@ -267,8 +267,8 @@ c pressed 1 time
 ```
 
 It reads `/dev/phone/1/buttons` five times a second with `byod_buttons()`, which gives back one bit per key. A quick
-tap between two reads still counts: `byodd` keeps a tap as "down" for your program's next read (each program sees every tap). To count presses rather than time
-held, `button.c` keeps the last read and counts a key only when it goes from up to down:
+tap between two reads still counts: `byodd` keeps a tap as "down" for your program's next read (each program sees every tap). To count presses, not how long a key
+is held, `button.c` keeps the last read and counts a key only when it goes from up to down:
 
 ```c
 int down = byod_buttons(phone);
@@ -329,7 +329,7 @@ for hz in 262 294 330 349 392 440 494 523; do echo $hz 250 > /dev/phone/1/sound;
 Duration: 5:00
 
 Real hardware comes loose, and a phone locks its screen. A program that keeps reading the last numbers it got would
-carry on as if nothing happened, so `byodd` never does that. Start `blink` again, then lock your phone:
+carry on as if nothing happened, so `byodd` never hands out old numbers. Start `blink` again, then lock your phone:
 
 ```
 ./blink
@@ -370,7 +370,7 @@ select(fd + 1, &ready, NULL, NULL, NULL);
 ```
 
 `byodd` handles that request in its resource manager, and wakes the program when the phone comes back. QNX also
-offers `ionotify()`, which sends a pulse (a small message) instead. `watch` uses it to follow several phones at once.
+has `ionotify()`, which sends a pulse (a small message) instead. `watch` uses it to follow several phones at once.
 Ask a friend to scan the same QR code and join as phone 2, start `watch`, and have them lock their phone for a few
 seconds:
 
