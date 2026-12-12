@@ -1,5 +1,5 @@
 // Hardware 101, step 2: read a button. Tap a to d on the phone and QNX counts each press, then shows the count on
-// the phone's own screen. Checks five times a second; a tap between checks still counts (byodd holds it for one read).
+// the phone's own screen. Checks five times a second; a tap between checks still counts (byodd keeps it for this program's next read).
 //   button [phone]
 // The same in the shell (prints "a down" or "none down"):
 //   while true; do cat /dev/phone/1/buttons; sleep 0.2; done

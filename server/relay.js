@@ -64,6 +64,8 @@ function onBoard(ws, req, open) {
   });
 }
 
+const MAX_PHONES = 32; // byodd serves phones 1 to 32 (MAX_PHONES in qnx/byodd.c)
+
 function onPhone(ws, code) {
   const board = boards.get(code);
   if (!board) { send(ws, { t: "status", board: "gone" }); return ws.close(4404, "no board with that code"); }
@@ -75,8 +77,9 @@ function onPhone(ws, code) {
       if (m.t !== "hello") return;
       let n = 1;
       while (board.phones.has(String(n))) n++; // the lowest free number, so a busy demo board never runs out
-      const again = String(m.again ?? ""); // back from a lock: its old number, if nobody took it meanwhile
-      id = /^[1-9]\d?$/.test(again) && !board.phones.has(again) ? again : String(n);
+      const again = Number(m.again); // back from a lock: its old number, if nobody took it meanwhile
+      id = Number.isInteger(again) && again >= 1 && again <= MAX_PHONES && !board.phones.has(String(again)) ? String(again) : String(n);
+      if (Number(id) > MAX_PHONES) { id = null; return ws.close(4429, "this board has all the phones it takes"); }
       board.phones.set(id, ws);
       if (typeof m.watch === "string" && board.watchers.has(m.watch.toUpperCase())) ws.tag = m.watch.toUpperCase();
       const caps = Array.isArray(m.caps) ? m.caps.filter((c) => CAPS.has(c)) : [];

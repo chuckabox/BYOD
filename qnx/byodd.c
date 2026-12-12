@@ -3,8 +3,10 @@
 //   /dev/phone/<n>/status   read: "live" or "gone" (never an error, so a program can ask before it reads)
 //   /dev/phone/<n>/tilt     read: "beta gamma" in degrees, the latest sample
 //   /dev/phone/<n>/motion   read: "ax ay az" in m/s^2, gravity included, the latest sample
-//   /dev/phone/<n>/buttons  read: which of a to d are down ("a c down", or "none down"); a tap since the last
-//                           read counts as down once, so a script polling every 0.2 s never misses one
+//   /dev/phone/<n>/buttons  read: which of a to d are down ("a c down", or "none down"); a tap since this reader's
+//                           last read counts as down once, so a script polling every 0.2 s never misses one. A
+//                           reader is a process group (a C program, or a shell loop of cats), so two programs
+//                           reading the same phone each see every tap
 //   /dev/phone/<n>/buzz     write: milliseconds to vibrate (1 to 2000)
 //   /dev/phone/<n>/screen   write: text to show on the phone
 //   /dev/phone/<n>/torch    write: 1 on, 0 off (a phone with no torch lights its screen instead)
@@ -62,10 +64,21 @@ struct file {
     iofunc_notify_t notify[3]; // the select() and ionotify() requests waiting on this file
 };
 
-// Each open remembers which change it last read, so select() says "ready" only when there's something new for it.
+// Each open remembers which change it last read, so select() says "ready" only when there's something new for it,
+// and keeps its own copy of what it's reading, so a slow reader never sees a line change mid-read.
 struct ocb {
     iofunc_ocb_t ocb; // first, so the library's OCB pointer is also ours
     unsigned seen;
+    char line[64];
+    char *text; // pair only: the code and who has joined, as at this open's first read
+};
+
+// Who has read a phone's buttons, and the taps each one has been told of.
+#define READERS 8
+struct reader {
+    pid_t group; // the reader's process group (0: unused)
+    unsigned seen[4];
+    uint64_t used_ms;
 };
 
 struct phone {
@@ -73,7 +86,9 @@ struct phone {
     int live;
     int has_tilt, has_motion, torch;
     double beta, gamma, ax, ay, az;
-    unsigned held, tapped; // bit 0 is a, bit 3 is d
+    unsigned held;    // bit 0 is a, bit 3 is d
+    unsigned taps[4]; // presses of a to d since the phone joined
+    struct reader readers[READERS];
     uint64_t last_ms;
     int was_fresh; // what readers were last told: live or gone
     struct file status, tilt, motion, buttons, buzz, screen, torch_file, sound;
@@ -93,7 +108,10 @@ static iofunc_ocb_t *ocb_calloc(resmgr_context_t *ctp, iofunc_attr_t *attr) {
     struct ocb *o = calloc(1, sizeof *o);
     return o ? &o->ocb : NULL;
 }
-static void ocb_free(iofunc_ocb_t *ocb) { free(ocb); }
+static void ocb_free(iofunc_ocb_t *ocb) {
+    free(((struct ocb *)ocb)->text);
+    free(ocb);
+}
 static iofunc_funcs_t ocb_funcs = {_IOFUNC_NFUNCS, ocb_calloc, ocb_free};
 static iofunc_mount_t files_mount = {.funcs = &ocb_funcs};
 
@@ -216,7 +234,9 @@ static void on_message(const char *m) {
         p->id = n;
         p->live = 1;
         p->has_tilt = p->has_motion = p->torch = 0;
-        p->held = p->tapped = 0;
+        p->held = 0;
+        memset(p->taps, 0, sizeof p->taps);
+        memset(p->readers, 0, sizeof p->readers);
         p->last_ms = now_ms();
         static const struct { const char *name; enum kind kind; size_t at; mode_t mode; } files[] = {
             {"status", STATUS, offsetof(struct phone, status), 0444},   {"tilt", TILT, offsetof(struct phone, tilt), 0444},
@@ -258,7 +278,7 @@ static void on_message(const char *m) {
         const char *down = field(m, "down");
         if (!str_field(m, "id", id, sizeof id) && id[0] >= 'A' && id[0] <= 'D' && down) {
             unsigned bit = 1u << (id[0] - 'A');
-            if (!strncmp(down, "true", 4)) p->held |= bit, p->tapped |= bit;
+            if (!strncmp(down, "true", 4)) p->held |= bit, p->taps[id[0] - 'A']++;
             else p->held &= ~bit;
             changed(&p->buttons);
         }
@@ -313,6 +333,24 @@ static int on_relay(select_context_t *ctp, int fd, unsigned flags, void *handle)
     return 0;
 }
 
+// The reader behind a read of buttons: its process group, so every cat in one shell loop counts as one reader. A
+// group that hasn't read before starts from now, with no old taps.
+// ponytail: READERS groups per phone; a ninth takes the slot read longest ago, whose next read starts afresh.
+static struct reader *reader_of(struct phone *p, pid_t pid) {
+    pid_t group = getpgid(pid);
+    if (group == -1) group = pid;
+    struct reader *r = &p->readers[0];
+    for (int i = 0; i < READERS; i++) {
+        if (p->readers[i].group == group) { r = &p->readers[i]; goto found; }
+        if (p->readers[i].used_ms < r->used_ms) r = &p->readers[i];
+    }
+    r->group = group;
+    memcpy(r->seen, p->taps, sizeof r->seen);
+found:
+    r->used_ms = now_ms();
+    return r;
+}
+
 static int reply_text(resmgr_context_t *ctp, io_read_t *msg, iofunc_ocb_t *ocb, const char *text) {
     if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
     size_t len = strlen(text), off = (size_t)ocb->offset;
@@ -329,41 +367,50 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, iofunc_ocb_t *ocb) {
     struct file *f = (struct file *)ocb->attr;
     if (f->kind == PAIR) {
         // The code, then who has joined, so the QNX side shows a join as plainly as the phone does.
-        static char text[sizeof pair_text + 512];
+        struct ocb *o = (struct ocb *)ocb;
+        size_t cap = sizeof pair_text + 512;
+        if (ocb->offset == 0 && !o->text && !(o->text = malloc(cap))) return ENOMEM;
+        if (!o->text) return EBADF; // read at an offset before any first read
+        char *text = o->text;
         if (ocb->offset == 0) {
-            size_t o = (size_t)snprintf(text, sizeof text, "%s", pair_text);
+            size_t n = (size_t)snprintf(text, cap, "%s", pair_text);
             int any = 0;
-            for (int i = 1; i <= MAX_PHONES && o + 40 < sizeof text; i++) {
+            for (int i = 1; i <= MAX_PHONES && n + 40 < cap; i++) {
                 if (!phones[i].id) continue;
-                o += (size_t)snprintf(text + o, sizeof text - o, "%s phone %d %s", any ? "," : "joined:", i,
+                n += (size_t)snprintf(text + n, cap - n, "%s phone %d %s", any ? "," : "joined:", i,
                                       fresh(&phones[i]) ? "(live)" : "(gone)");
                 any = 1;
             }
-            snprintf(text + o, sizeof text - o, "%s\n", any ? "" : "no phone has joined yet");
+            snprintf(text + n, cap - n, "%s\n", any ? "" : "no phone has joined yet");
         }
         return reply_text(ctp, msg, ocb, text);
     }
     struct phone *p = f->phone;
     if (ocb->offset == 0) ((struct ocb *)ocb)->seen = f->changes; // this open has now been told the latest
     // Each open gets the sample as it was at its first read, so a slow reader never sees a line change mid-read.
-    static char line[64];
+    char *line = ((struct ocb *)ocb)->line;
+    const size_t cap = sizeof ((struct ocb *)ocb)->line;
     if (f->kind == STATUS) {
-        if (ocb->offset == 0) snprintf(line, sizeof line, "%s\n", fresh(p) ? "live" : "gone");
+        if (ocb->offset == 0) snprintf(line, cap, "%s\n", fresh(p) ? "live" : "gone");
         return reply_text(ctp, msg, ocb, line);
     }
     if (!fresh(p) || (f->kind == TILT && !p->has_tilt) || (f->kind == MOTION && !p->has_motion)) return EHOSTDOWN;
     if (f->kind == MOTION) {
-        if (ocb->offset == 0) snprintf(line, sizeof line, "%.2f %.2f %.2f\n", p->ax, p->ay, p->az);
+        if (ocb->offset == 0) snprintf(line, cap, "%.2f %.2f %.2f\n", p->ax, p->ay, p->az);
     } else if (f->kind == TILT) {
-        if (ocb->offset == 0) snprintf(line, sizeof line, "%.1f %.1f\n", p->beta, p->gamma);
+        if (ocb->offset == 0) snprintf(line, cap, "%.1f %.1f\n", p->beta, p->gamma);
     } else if (f->kind == BUTTONS) {
         if (ocb->offset == 0) {
-            unsigned down = p->held | p->tapped;
+            struct reader *r = reader_of(p, ctp->info.pid);
+            unsigned down = p->held;
             size_t o = 0;
-            p->tapped = 0;
+            for (int i = 0; i < 4; i++) {
+                if (p->taps[i] != r->seen[i]) down |= 1u << i;
+                r->seen[i] = p->taps[i];
+            }
             for (int i = 0; i < 4; i++)
-                if (down & (1u << i)) o += (size_t)snprintf(line + o, sizeof line - o, "%c ", 'a' + i);
-            snprintf(line + o, sizeof line - o, "%sdown\n", o ? "" : "none ");
+                if (down & (1u << i)) o += (size_t)snprintf(line + o, cap - o, "%c ", 'a' + i);
+            snprintf(line + o, cap - o, "%sdown\n", o ? "" : "none ");
         }
     } else {
         return EBADF;

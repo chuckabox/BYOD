@@ -267,7 +267,7 @@ c pressed 1 time
 ```
 
 It reads `/dev/phone/1/buttons` five times a second with `byod_buttons()`, which gives back one bit per key. A quick
-tap between two reads still counts: `byodd` keeps a tap as "down" for one read. To count presses rather than time
+tap between two reads still counts: `byodd` keeps a tap as "down" for your program's next read (each program sees every tap). To count presses rather than time
 held, `button.c` keeps the last read and counts a key only when it goes from up to down:
 
 ```c

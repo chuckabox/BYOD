@@ -185,6 +185,23 @@ assert.deepEqual(await p6.next(), { t: "status", board: "live", phone: "1" });
 await a.next();
 p5.close(); p6.close();
 await a.next(); await a.next();
+// byodd serves 32 phones: the 33rd is refused, and a number above 32 is never handed out, even asked for.
+const many = [];
+for (let i = 1; i <= 32; i++) {
+  const p = open(`role=phone&code=${code.code}`);
+  await new Promise((r) => p.on("open", r));
+  p.json({ t: "hello", caps: [], kind: "other", ...(i === 1 && { again: "40" }) });
+  assert.equal((await p.next()).phone, String(i));
+  await a.next();
+  many.push(p);
+}
+const extra = open(`role=phone&code=${code.code}`);
+await new Promise((r) => extra.on("open", r));
+extra.json({ t: "hello", caps: [], kind: "other", again: "33" });
+assert.equal(await extra.closed, 4429);
+await nothingFor(a, 100);
+for (const p of many) p.close();
+for (const p of many) await a.next();
 b.close();
 assert.deepEqual(await q1.next(), { t: "status", board: "gone" });
 a.close();

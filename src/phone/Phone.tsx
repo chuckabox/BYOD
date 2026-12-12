@@ -47,6 +47,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
   const [buzzing, setBuzzing] = useState(false);
   const [torch, setTorch] = useState<"off" | "on" | "on-screen">("off");
   const [motionDenied, setMotionDenied] = useState(false);
+  const [full, setFull] = useState(false); // refused: this QNX already has all the phones it takes
   const [linkLost, setLinkLost] = useState(false); // gone because this phone's own link dropped, not because QNX left
   const ws = useRef<WebSocket>(null);
   const stop = useRef<() => void>(null);
@@ -162,7 +163,8 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
       setTorch("off");
       if (e.code === 4002) leave(); // the playground disconnected it
       else {
-        setLinkLost(e.code !== 4000 && e.code !== 4404); // 4000: the board left; 4404: no board with this code
+        setFull(e.code === 4429);
+        setLinkLost(![4000, 4404, 4429].includes(e.code)); // 4000: the board left; 4404: no board with this code; 4429: full
         setStage("gone");
       }
     };
@@ -204,7 +206,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
         <b>BYOD</b>
         <span>{where}</span>
         {(live || stage === "gone" || stage === "left") && (
-          <span className={live ? "pp-state live" : "pp-state"}><i aria-hidden="true" />{live ? "live" : stage === "left" ? "disconnected" : linkLost ? "offline" : "QNX offline"}</span>
+          <span className={live ? "pp-state live" : "pp-state"}><i aria-hidden="true" />{live ? "live" : stage === "left" ? "disconnected" : linkLost ? "offline" : full ? "QNX full" : "QNX offline"}</span>
         )}
       </header>
 
@@ -270,7 +272,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
         <>
           {text && <><p className="pp-label">screen, last seen</p><pre className="pp-sheet stale">{text}</pre></>}
           <p className="pp-msg" aria-live="polite">
-            {linkLost ? "This phone lost its link to QNX (a locked screen or lost signal). It joins again when you come back, or tap try again." : phone ? "The QNX you joined is offline. Its last screen is greyed out below." : "There's no QNX with this code right now. Check it's running, then try again."}
+            {full ? "This QNX already has 32 phones, the most it takes. Try again once one leaves." : linkLost ? "This phone lost its link to QNX (a locked screen or lost signal). It joins again when you come back, or tap try again." : phone ? "The QNX you joined is offline. Its last screen is greyed out below." : "There's no QNX with this code right now. Check it's running, then try again."}
           </p>
           <div className="pp-go">
             <button onClick={join}>try again</button>

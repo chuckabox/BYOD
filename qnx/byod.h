@@ -97,7 +97,7 @@ static inline int byod_motion(int phone, double *ax, double *ay, double *az) {
     return 0;
 }
 
-// The file says "a c down" or "none down"; a tap since the last read counts as down once.
+// The file says "a c down" or "none down"; a tap since this program's last read counts as down once.
 static inline int byod_buttons(int phone) {
     char line[64];
     if (byod_read(phone, "buttons", line, sizeof line)) return -1;
