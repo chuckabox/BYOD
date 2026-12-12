@@ -128,9 +128,9 @@ export function Play() {
               {status[0] && <i aria-hidden="true" />}{status[1]}{status[2] && <small>{status[2]}</small>}
             </p>
             {isDemo ? (
-              <div className="carry demo" {...demo.drag}>
+              <div className={`carry demo${demo.id && quiet ? " offline" : ""}`} {...demo.drag}>
                 <Phone3D o={demo.o} torch={!!demoLive?.torch}>
-                  <PhoneDrawing name={demo.id ? `demo, phone ${demo.id}` : "demo"} live={!!demo.id} onKey={demo.key} pressed={demo.down?.toLowerCase()} screen={demoLive?.screen ?? []}
+                  <PhoneDrawing name={demo.id ? `demo, phone ${demo.id}` : "demo"} live={!!demo.id && !quiet} onKey={demo.key} pressed={demo.down?.toLowerCase()} screen={demoLive?.screen ?? []}
                     tilt={`${demo.o.beta.toFixed(0)} ${demo.o.gamma.toFixed(0)}`} torch={!!demoLive?.torch} />
                 </Phone3D>
                 {demo.id && <button className="drop" onPointerDown={(e) => e.stopPropagation()} onClick={demo.leave}>disconnect the demo phone</button>}
