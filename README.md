@@ -188,7 +188,7 @@ only gives a web page its motion sensors over HTTPS, so for phones put the site 
 
 ## Credits
 
-Built by chuckabox for the [QNX Global Hackathon 2026](https://qnx.devpost.com/). The QR code generators are
+Built by Peter Ma for the [QNX Global Hackathon 2026](https://qnx.devpost.com/). The QR code generators are
 Project Nayuki's (MIT), and every font and asset is listed in [CREDITS.md](CREDITS.md). Licence: [MIT](LICENSE).
 
 We used AI tools: Claude Code (Anthropic's Claude) helped write the code and the words, and Gemini (Nano Banana)
