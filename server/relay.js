@@ -4,7 +4,7 @@
 //   wss://<site>/ws?role=phone&code=ABCD  -> { t: "status", board, phone }
 //   wss://<site>/ws?role=watch[&tag=T]    -> { t: "watch", code, url }   (the playground, on the demo board only)
 // A watcher gets a private tag in its join link. It sees only phones that joined with that tag: what they send QNX
-// and what QNX sends them. It can ask QNX for a few writes on them; QNX does the writing (byodd's "ask").
+// and what QNX sends them. It can ask QNX for a few writes on them; QNX does the writing (byodd's "ask"). It can also disconnect one ("drop").
 // A tag outlives its page by a minute, so the landing page can hand its phone to /play (&tag=T takes it over).
 const KEEP_TAG_MS = 60_000;
 import { randomInt } from "node:crypto";
@@ -75,7 +75,8 @@ function onPhone(ws, code) {
       if (m.t !== "hello") return;
       let n = 1;
       while (board.phones.has(String(n))) n++; // the lowest free number, so a busy demo board never runs out
-      id = String(n);
+      const again = String(m.again ?? ""); // back from a lock: its old number, if nobody took it meanwhile
+      id = /^[1-9]\d?$/.test(again) && !board.phones.has(again) ? again : String(n);
       board.phones.set(id, ws);
       if (typeof m.watch === "string" && board.watchers.has(m.watch.toUpperCase())) ws.tag = m.watch.toUpperCase();
       const caps = Array.isArray(m.caps) ? m.caps.filter((c) => CAPS.has(c)) : [];
@@ -117,9 +118,10 @@ function onWatch(ws, want) {
   let last = 0;
   ws.on("message", (data) => {
     const m = parse(data);
-    if (!m || m.t !== "ask" || !ASKS.has(m.what) || Date.now() - last < 250) return; // 250 ms: no flood of buzzes
-    const phone = board.phones.get(String(m.phone)); // one of the phones that joined through this page, never another
+    const phone = m && board.phones.get(String(m.phone)); // one of the phones that joined through this page, never another
     if (phone?.tag !== tag) return;
+    if (m.t === "drop") return phone.close(4002, "disconnected from the playground"); // QNX hears it left, as if it closed its page
+    if (m.t !== "ask" || !ASKS.has(m.what) || Date.now() - last < 250) return; // 250 ms: no flood of buzzes
     last = Date.now();
     send(board.ws, { t: "ask", phone: String(m.phone), what: m.what });
   });

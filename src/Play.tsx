@@ -24,12 +24,12 @@ function useNow() {
 
 // tick: flash the value when it changes, so you see what just happened (not for tilt, which changes all the time).
 function Value({ name, value, file, side, on, idle, tick, children }: {
-  name: string; value: string; file: string; side: "l" | "r"; on?: boolean; idle?: boolean; tick?: string; children?: ReactNode;
+  name: string; value?: string; file: string; side: "l" | "r"; on?: boolean; idle?: boolean; tick?: string; children?: ReactNode;
 }) {
   return (
     <div className={`callout ${side}${on ? " on" : ""}`}>
       <b>{name}</b>
-      <span key={tick} className={idle ? "val idle" : tick ? "val tick" : "val"}>{value}</span>
+      {value !== undefined && <span key={tick} className={idle ? "val idle" : tick ? "val tick" : "val"}>{value}</span>}
       <code>{file}</code>
       {children}
     </div>
@@ -37,7 +37,7 @@ function Value({ name, value, file, side, on, idle, tick, children }: {
 }
 
 export function Play() {
-  const { state, ask } = useWatcher(location.hash.slice(1).toUpperCase() || undefined); // #TAG: from the landing page
+  const { state, ask, drop } = useWatcher(location.hash.slice(1).toUpperCase() || undefined); // #TAG: from the landing page
   const now = useNow();
   const phones = state.stage === "live" ? state.phones : [];
   const [pick, setPick] = useState<string>();
@@ -52,10 +52,10 @@ export function Play() {
 
   const stateLine =
     state.stage === "finding" ? "looking for our QNX" :
-    state.stage === "off" ? "our QNX is off right now" :
+    state.stage === "off" ? "our QNX is offline" :
     state.stage === "waiting" ? "QNX is live, waiting for your phone" :
     state.stage === "left" ? "your phone left" :
-    quiet ? `no word from phone ${n}` : phones.length > 1 ? `${phones.length} phones on our QNX, showing phone ${n}` : `phone ${n} joined our QNX`;
+    quiet ? `phone ${n} is offline` : phones.length > 1 ? `${phones.length} phones on our QNX, showing phone ${n}` : `phone ${n} joined our QNX`;
 
   return (
     <div className="play-page">
@@ -69,28 +69,33 @@ export function Play() {
           </span>
         </div>
 
+        {state.stage === "finding" && location.hash && ( // coming from the landing page with a phone: hold the strip's place
+          <div className="strip" aria-hidden="true">
+            <span className="thumb wait"><span className="mini"><Phone3D><PhoneDrawing tilt="0 0" /></Phone3D></span><span className="tag">phone</span></span>
+          </div>
+        )}
         {state.stage === "live" && (
           <div className="strip" aria-label="phones on this code">
             {[...phones].sort((a, b) => +a.phone - +b.phone).map((p) => (
-              <button key={p.phone} className="thumb" aria-pressed={p === live} onClick={() => setPick(p.phone)}>
+              <button key={p.phone} className={now - p.seen > QUIET_MS ? "thumb offline" : "thumb"} aria-pressed={p === live} onClick={() => setPick(p.phone)}>
                 <span className="mini" aria-hidden="true">
                   <Phone3D o={p.o} torch={p.torch}>
                     <PhoneDrawing phone={p.phone} pressed={[...p.held].sort()[0]} screen={p.screen} tilt={p.tilt ?? "0 0"} torch={p.torch} />
                   </Phone3D>
                 </span>
-                <span className="tag">phone {p.phone}</span>
+                <span className="tag">phone {p.phone}{now - p.seen > QUIET_MS ? ", offline" : ""}</span>
               </button>
             ))}
             <a className="add" href={state.url}>
               <JoinQR url={state.url} />
-              <span>add a phone: scan this with a friend's, and QNX gets {phones.length + 1 === 2 ? "a second" : "another"} board</span>
+              <span>scan with a friend's phone to add {phones.length === 1 ? "a second" : "another"} board</span>
             </a>
           </div>
         )}
 
         <div className="anatomy">
           <div className="side">
-            <Value name="screen" side="l" file={path("screen")} value={live?.screen.at(-1) || "nothing yet"} idle={!live?.screen.length || quiet} tick={live?.screen.join("\n")}>
+            <Value name="screen" side="l" file={path("screen")}> {/* no value: the drawn phone shows its screen right beside this */}
               <button className="go" disabled={!can} onClick={() => go("hello")}>say hello from QNX<code>echo hello from QNX &gt; {path("screen")}</code></button>
             </Value>
             <Value name="buttons" side="l" file={path("buttons")} on={!quiet && held.length > 0} idle={!live || quiet} tick={held.join("")}
@@ -103,10 +108,12 @@ export function Play() {
 
           <div className="play-centre">
             {live ? (
-              <div key={`${live.phone}-${live.shake}`} className={live.shake ? "shake carry" : "carry"}>
+              <div key={`${live.phone}-${live.shake}`} className={`carry${live.shake ? " shake" : ""}${quiet ? " offline" : ""}`}>
+                {quiet && <p className="offline-tag" role="status">phone {live.phone} is offline: its screen locked, its page closed or it lost signal. QNX reads it as gone until it's back.</p>}
                 <Phone3D o={live.o} torch={live.torch && !quiet}>
                   <PhoneDrawing phone={live.phone} pressed={quiet ? "" : held[0]} screen={live.screen} tilt={live.tilt ?? "0 0"} torch={live.torch} />
                 </Phone3D>
+                <button className="drop" onClick={() => drop(live.phone)}>disconnect phone {live.phone}</button>
               </div>
             ) : state.stage === "finding" && location.hash ? (
               <div className="carry handover" aria-label="connecting to your phone"><PhoneDrawing screen={["connected to QNX"]} tilt="0 0" /></div>
@@ -117,7 +124,7 @@ export function Play() {
               </a>
             ) : (
               <p className="play-off">
-                {state.stage === "finding" ? "Looking for our QNX." : <>Our QNX is off right now, so there's nothing to join. This page tries again every few seconds, or you can <a href="/#setup">set up BYOD on your own QNX</a>.</>}
+                {state.stage === "finding" ? "Looking for our QNX." : <>Our QNX is offline, so there's nothing to join. This page tries again every few seconds, or you can <a href="/#setup">set up BYOD on your own QNX</a>.</>}
               </p>
             )}
           </div>

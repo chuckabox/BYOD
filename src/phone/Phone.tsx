@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Button, Cap, Hello, Motion, ToPhone } from "../protocol.ts";
 
-type Stage = "ready" | "joining" | "live" | "gone";
+type Stage = "ready" | "joining" | "live" | "gone" | "left"; // left: you, or the playground, disconnected it
 const SEND_EVERY_MS = 33; // about 30 a second
 const KEYS = ["A", "B", "C", "D"] as const;
 
@@ -44,17 +44,32 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
   const [buzzing, setBuzzing] = useState(false);
   const [torch, setTorch] = useState<"off" | "on" | "on-screen">("off");
   const [motionDenied, setMotionDenied] = useState(false);
+  const [linkLost, setLinkLost] = useState(false); // gone because this phone's own link dropped, not because QNX left
   const ws = useRef<WebSocket>(null);
   const stop = useRef<() => void>(null);
+  const sound = useRef<AudioContext>(undefined);
+  const rejoin = useRef<() => void>(null);
+  const had = useRef<string>(undefined); // the number QNX gave this phone, asked for again after a lock
 
   useEffect(() => () => stop.current?.(), []);
 
+  // A locked screen freezes the page and usually drops its link. Coming back, it joins again by itself (a fresh
+  // number if the old one was given away), so nobody has to find a button.
+  useEffect(() => {
+    const back = () => document.visibilityState === "visible" && rejoin.current?.();
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, []);
+
   async function join() {
+    stop.current?.(); // never two links at once
+    stop.current = null;
     setStage("joining");
     // iPhone asks permission for motion and for orientation, and only from a tap, so both asks (and the sound)
     // start here, before anything awaits.
     const asks = [DeviceMotionEvent as unknown as Asks, DeviceOrientationEvent as unknown as Asks].map((E) => E.requestPermission?.());
-    const audio = "AudioContext" in window ? new AudioContext() : undefined; // made in the tap, so it may play
+    sound.current ??= "AudioContext" in window ? new AudioContext() : undefined; // made in the first tap, so it may play
+    const audio = sound.current;
     audio?.resume();
     const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
     if (session) session.type = "playback"; // Safari: play the buzz tone even with the phone on silent
@@ -89,10 +104,10 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
       socket.send(JSON.stringify(m));
       setTilt({ beta: latest.beta, gamma: latest.gamma });
     }, SEND_EVERY_MS);
-    const wake = await navigator.wakeLock?.request("screen").catch(() => undefined); // keep the phone awake while joined
+    let wake: WakeLockSentinel | undefined;
+    navigator.wakeLock?.request("screen").then((w) => (wake = w), () => {}); // keep the phone awake while joined
     stop.current = () => {
       clearInterval(timer);
-      audio?.close();
       light?.stop();
       removeEventListener("devicemotion", onMotion);
       removeEventListener("deviceorientation", onOrientation);
@@ -101,7 +116,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
     };
 
     socket.onopen = () => {
-      const hello: Hello = { t: "hello", caps, kind: kind(), ...(tag && { watch: tag }) };
+      const hello: Hello = { t: "hello", caps, kind: kind(), ...(tag && { watch: tag }), ...(had.current && { again: had.current }) };
       socket.send(JSON.stringify(hello));
       if (motionOk) {
         addEventListener("devicemotion", onMotion);
@@ -112,7 +127,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
       const m = JSON.parse(e.data) as ToPhone;
       if (m.t === "status") {
         setStage(m.board);
-        if (m.phone) setPhone(m.phone);
+        if (m.phone) setPhone((had.current = m.phone));
         if (m.board === "live" && canVibrate) navigator.vibrate(60); // a tap you can feel when it connects
       } else if (m.t === "buzz") {
         const ms = Math.min(Math.max(m.ms, 1), 2000);
@@ -129,11 +144,32 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
         setText(m.text.split("\n").slice(0, 8).map((l) => l.slice(0, 32)).join("\n"));
       }
     };
-    socket.onclose = () => {
+    socket.onclose = (e) => {
+      if (ws.current !== socket) return; // an older link closing late
       stop.current?.();
+      stop.current = null;
       setTorch("off");
-      setStage("gone");
+      if (e.code === 4002) leave(); // the playground disconnected it
+      else {
+        setLinkLost(e.code !== 4000 && e.code !== 4404); // 4000: the board left; 4404: no board with this code
+        setStage("gone");
+      }
     };
+    rejoin.current = () => {
+      if (ws.current !== socket) return;
+      if (socket.readyState === WebSocket.OPEN) navigator.wakeLock?.request("screen").then((w) => (wake = w), () => {}); // the lock let it go
+      else if (socket.readyState > WebSocket.OPEN) join(); // closed or closing
+    };
+  }
+
+  // Disconnects on purpose: QNX hears this phone left, and nothing rejoins until you tap join again.
+  function leave() {
+    rejoin.current = null;
+    ws.current = null; // so the closing link's own handler doesn't call it lost
+    stop.current?.();
+    stop.current = null;
+    setTorch("off");
+    setStage("left");
   }
 
   function press(id: (typeof KEYS)[number], isDown: boolean) {
@@ -150,8 +186,8 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
       <header className="pp-bar">
         <b>BYOD</b>
         <span>{where}</span>
-        {(live || stage === "gone") && (
-          <span className={live ? "pp-state live" : "pp-state"}><i aria-hidden="true" />{live ? "live" : "QNX gone"}</span>
+        {(live || stage === "gone" || stage === "left") && (
+          <span className={live ? "pp-state live" : "pp-state"}><i aria-hidden="true" />{live ? "live" : stage === "left" ? "disconnected" : linkLost ? "offline" : "QNX offline"}</span>
         )}
       </header>
 
@@ -197,8 +233,17 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
           </p>
           <footer className="pp-foot">
             <span>{tilt ? `tilt ${tilt.beta.toFixed(0)} ${tilt.gamma.toFixed(0)}` : motionDenied ? "motion wasn't allowed, so no tilt" : "this phone sends no tilt"}</span>
-            <span>keep this page open</span>
+            <button className="pp-leave" onClick={leave}>disconnect</button>
           </footer>
+        </>
+      )}
+
+      {stage === "left" && (
+        <>
+          <p className="pp-msg" aria-live="polite">This phone is disconnected{phone ? `, so QNX lists phone ${phone} as gone` : ""}. Nothing is sent until you join again.</p>
+          <div className="pp-go">
+            <button onClick={join}>join again</button>
+          </div>
         </>
       )}
 
@@ -206,7 +251,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
         <>
           {text && <><p className="pp-label">screen, last seen</p><pre className="pp-sheet stale">{text}</pre></>}
           <p className="pp-msg" aria-live="polite">
-            {phone ? "The QNX you joined has stopped. Its last screen is greyed out below." : "There's no QNX with this code right now. Check it's running, then try again."}
+            {linkLost ? "This phone lost its link to QNX (a locked screen or lost signal). It joins again when you come back, or tap try again." : phone ? "The QNX you joined is offline. Its last screen is greyed out below." : "There's no QNX with this code right now. Check it's running, then try again."}
           </p>
           <div className="pp-go">
             <button onClick={join}>try again</button>

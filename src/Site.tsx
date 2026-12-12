@@ -33,9 +33,27 @@ function useStatus() {
 }
 
 // The site's nav, on / and /play. Only a link's name is underlined, never its small line.
+// The header sticks to the top: it slides away while you scroll down to read, and back as soon as you scroll up.
+function useNavShown() {
+  const [state, setState] = useState<"top" | "shown" | "hidden">("top");
+  useEffect(() => {
+    let last = scrollY;
+    const on = () => {
+      const y = scrollY, d = y - last;
+      if (Math.abs(d) < 6 && y > 0) return; // ignore a trackpad's jitter
+      last = y;
+      setState(y < 80 ? "top" : d > 0 ? "hidden" : "shown");
+    };
+    addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, []);
+  return state;
+}
+
 export function Nav({ here }: { here?: "play" }) {
+  const shown = useNavShown();
   return (
-    <nav className="nav">
+    <nav className="nav" data-scroll={shown}>
       <a className="brand" href="/">BYOD</a>
       <a href="/#setup"><span>set it up</span><small>from QNX to your phone</small></a>
       <a href="/play" aria-current={here === "play" ? "page" : undefined}><span>playground</span><small>your phone, live</small></a>
@@ -57,6 +75,10 @@ function Callout({ name, what, file, side, on }: { name: string; what: string; f
 
 export function Site() {
   const status = useStatus();
+  useEffect(() => { // the browser looks for #setup before React draws it, so go there once the fonts are in
+    const id = location.hash.slice(1);
+    if (id) document.fonts.ready.then(() => document.getElementById(id)?.scrollIntoView());
+  }, []);
   const phones = status?.phones ?? 0;
   const hero = useHeroShell();
   const { state: mine } = useWatcher(); // the QR carries a tag, so this page knows when your phone joins
@@ -75,7 +97,7 @@ export function Site() {
   const join = (
     <section className="join" aria-live="polite">
       <div>
-        <h2>try it on our QNX. <b>bring your own device.</b></h2>
+        <h2>try it on our QNX.<br /><span className="byod"><b>B</b>ring <b>Y</b>our <b>O</b>wn <b>D</b>evice.</span></h2>
         {mine.stage === "live" ? (
           <p>Your phone is a board on our QNX now. Open the playground to watch QNX read it as you tip it and tap a key.</p>
         ) : "url" in mine ? (
@@ -85,7 +107,7 @@ export function Site() {
         )}
         <p className={status?.live ? "state live" : "state"}>
           <i key={phones} aria-hidden="true" />
-          {status === undefined ? "checking for QNX" : status.live ? `QNX 8.0 is live right now, ${phones} ${phones === 1 ? "phone" : "phones"} joined` : "QNX is off right now"}
+          {status === undefined ? "checking for QNX" : status.live ? `QNX 8.0 is live right now, ${phones} ${phones === 1 ? "phone" : "phones"} joined` : "QNX is offline"}
         </p>
       </div>
       {mine.stage === "live" ? (
@@ -93,7 +115,9 @@ export function Site() {
           <p className="pp-ok"><i aria-hidden="true" />{mineAll.length > 1 ? `connected: phones ${mineAll.join(", ")}.` : `connected. you're phone ${newest}.`}</p>
           <a className="go" href={`/play#${tagOf(mine.url)}`}>{mineAll.length > 1 ? "see your phones live" : "see your phone live"}<code>in the playground, with QNX</code></a>
         </div>
-      ) : "url" in mine && <a className="qr-link" href={mine.url}><JoinQR url={mine.url} /></a>}
+      ) : "url" in mine ? <a className="qr-link" href={mine.url}><JoinQR url={mine.url} /></a> : (
+        <div className="qr-link qr-wait">{mine.stage === "off" && "QNX is offline, so there's no code to scan."}</div> // holds the code's place while it loads, so nothing moves
+      )}
       {"url" in mine && <JoinedPopup phone={newest} count={mineAll.length} play={`/play#${tagOf(mine.url)}`} />}
     </section>
   );

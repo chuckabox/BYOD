@@ -29,7 +29,13 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--ink); outline-o
 code, pre { font-family: var(--mono); font-weight: 400; }
 
 /* nav */
-.nav { display: flex; gap: clamp(1.5rem, 1rem + 2vw, 3.5rem); align-items: baseline; padding: 1.6rem var(--pad); font-weight: 500; }
+.nav { display: flex; gap: clamp(1.5rem, 1rem + 2vw, 3.5rem); align-items: baseline; padding: 1.6rem var(--pad); font-weight: 500;
+  position: sticky; top: 0; z-index: 10; transition: transform 220ms var(--ease-out), background-color 150ms ease, box-shadow 150ms ease; }
+.nav[data-scroll="shown"] { background: var(--ground); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.06); }
+.nav[data-scroll="hidden"] { transform: translateY(-100%); background: var(--ground); }
+h2[id] { scroll-margin-top: 2rem; } /* a jump to #setup leaves a little room above */
+.nav:focus-within { transform: none; } /* tabbing into it brings it back */
+@media (prefers-reduced-motion: reduce) { .nav { transition: opacity 150ms ease, visibility 150ms; } .nav[data-scroll="hidden"]:not(:focus-within) { transform: none; opacity: 0; visibility: hidden; } }
 .nav a { text-decoration: none; font-size: 1.05em; }
 .nav a small { display: block; font-size: 0.7em; color: var(--soft); font-weight: 500; }
 .nav a:hover span, .nav a[aria-current] span { text-decoration: underline; }
@@ -56,7 +62,7 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .callout.l::before { right: 0; }
 .callout.r::before { left: 0; }
 .callout code, .callout::before { transition: color 150ms ease, background-color 150ms ease; }
-.callout.on code { color: var(--ink); font-weight: 600; }
+.callout.on code { color: var(--ink); } /* colour only: a heavier weight would rewrap the line and move the page */
 .callout.on::before { height: 2px; }
 
 /* the example QNX shell, between the heading and the drawing */
@@ -72,10 +78,12 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .join { margin: 0 var(--pad); padding: clamp(2rem, 1rem + 2vw, 3rem) 0; border-block: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 2rem 4rem; align-items: end; }
 .join h2 { font-weight: 500; font-size: clamp(2rem, 1.2rem + 2vw, 4rem); letter-spacing: -0.02em; line-height: 1.05; text-wrap: balance; }
 .join h2 b { font-weight: 800; }
+.join h2 .byod { font-weight: 400; } /* the initials spell the name: BYOD */
 .join > div > p { margin-top: 0.8rem; max-width: 52ch; }
 .join .state { margin-top: 1.4rem; }
 .qr-link { display: block; width: clamp(10rem, 6rem + 9vw, 17rem); align-self: center; }
 .qr { display: block; width: 100%; height: auto; border-radius: 10px; }
+.qr-wait { aspect-ratio: 1; border-radius: 10px; box-shadow: inset 0 0 0 1.5px var(--line); display: grid; place-items: center; padding: 1.5rem; text-align: center; font-weight: 600; color: var(--soft); }
 
 /* who it's for */
 .why { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 1.2fr); gap: 2rem clamp(2rem, 1rem + 4vw, 5rem); margin: 0 var(--pad); padding: clamp(3rem, 2rem + 3vw, 6rem) 0; }
@@ -221,21 +229,14 @@ body:has(.pp.lit) { background: #fff; }
 /* the 3D phone: the drawing on the front, a back, and slabs for the edge */
 .p3 { perspective: 1800px; padding: 6% 0; }
 .p3-view { transform: rotateX(-18deg); transform-style: preserve-3d; }
-.p3-body { --thick: calc(clamp(14rem, 8rem + 14vw, 36rem) * 0.085); position: relative; aspect-ratio: 400 / 820; transform-style: preserve-3d; transition: transform 90ms linear; }
-.p3-face, .p3-back, .p3-slab { position: absolute; inset: 0; border-radius: 16% / 7.8%; backface-visibility: hidden; }
+.p3-body { position: relative; aspect-ratio: 400 / 820; transform-style: preserve-3d; transition: transform 90ms linear; }
+.p3-face, .p3-back { position: absolute; inset: 0; border-radius: 16% / 7.8%; backface-visibility: hidden; }
 .p3-face { transform: translateZ(calc(var(--thick) / 2)); }
 .p3-face svg { display: block; width: 100%; height: 100%; }
-.p3-slab { background: #2c2e32; backface-visibility: visible; }
 .p3-back { transform: rotateY(180deg) translateZ(calc(var(--thick) / 2)); background: linear-gradient(100deg, #34363b, #1e1f22 40%, #2b2d31); box-shadow: inset 0 0 0 1.5px #55575d; }
 .p3-back i { position: absolute; top: 4%; left: 8%; width: 30%; aspect-ratio: 1; border-radius: 22%; background: #17181a; box-shadow: inset 0 0 0 2px #3c3e43; }
-/* the straight edges: flat bands between the corners, so a phone seen edge-on has a solid side */
-.p3-side { position: absolute; background: #2c2e32; backface-visibility: visible; }
-.p3-side.l, .p3-side.r { top: 7.8%; bottom: 7.8%; width: var(--thick); }
-.p3-side.t, .p3-side.b { left: 16%; right: 16%; height: var(--thick); }
-.p3-side.l { left: 0; transform-origin: left center; transform: translateZ(calc(var(--thick) / 2)) rotateY(90deg); }
-.p3-side.r { right: 0; transform-origin: right center; transform: translateZ(calc(var(--thick) / 2)) rotateY(-90deg); }
-.p3-side.t { top: 0; transform-origin: center top; transform: translateZ(calc(var(--thick) / 2)) rotateX(-90deg); }
-.p3-side.b { bottom: 0; transform-origin: center bottom; transform: translateZ(calc(var(--thick) / 2)) rotateX(90deg); }
+/* the rim: strips standing on the outline, placed by Phone3D */
+.p3-rim { position: absolute; backface-visibility: visible; }
 /* the torch: a small light beside the camera, and when it's on, its beam as two crossed planes out of the back */
 .p3-back { transform-style: preserve-3d; }
 .p3-back b { position: absolute; top: 7%; left: 44%; width: 7%; aspect-ratio: 1; border-radius: 50%; background: #4a4c50; box-shadow: inset 0 0 0 2px #2a2b2f; transition: background-color 120ms ease-out; }
@@ -257,16 +258,20 @@ body:has(.pp.lit) { background: #fff; }
 @media (prefers-reduced-motion: reduce) { .p3-body, .go, .p3-back b, .p3-back s { transition: none; } }
 
 /* several phones on one code (mock A of mocks/play-many.html): every phone small and moving, the picked one big */
-.strip { display: flex; flex-wrap: wrap; gap: 1rem 1.6rem; align-items: end; margin-top: 1.4rem; }
+.strip { display: flex; flex-wrap: wrap; gap: 1rem 0.4rem; align-items: end; margin-top: 1.4rem; }
 .thumb { font: inherit; background: none; border: 0; padding: 0; color: var(--ink); display: grid; gap: 0.5rem; justify-items: center; cursor: pointer; }
-.thumb .mini { width: clamp(3.4rem, 2.6rem + 1.4vw, 4.6rem); }
+/* each mini sits in a box as tall as the phone and a bit wider, so one turned sideways never runs into the next */
+.thumb .mini { width: clamp(8.2rem, 6.2rem + 3.4vw, 11rem); height: clamp(7.2rem, 5.5rem + 3vw, 9.7rem); display: grid; place-items: center; }
+.thumb .mini > * { width: clamp(3.4rem, 2.6rem + 1.4vw, 4.6rem); }
+@media (max-width: 600px) { .thumb .mini { width: 6rem; height: 5.8rem; } .thumb .mini > * { width: 2.7rem; } }
 .thumb .mini .p3 { padding: 0; perspective: 600px; }
-.thumb .mini .p3-body { --thick: 0.4rem; }
 .thumb .tag { font-weight: 700; padding: 0.15em 0.5em 0.2em; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--ink); transition: background-color 150ms ease, color 150ms ease; }
 .thumb[aria-pressed="true"] .tag { background: var(--ink); color: var(--sheet); }
 .thumb:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 8px; }
-.add { display: grid; grid-template-columns: clamp(4rem, 3rem + 1.6vw, 5.4rem) minmax(0, 16rem); gap: 0.9rem; align-items: center; background: var(--sheet); border-radius: 10px; padding: 0.6rem 1rem 0.6rem 0.6rem; font-weight: 600; color: var(--ink); text-decoration: none; }
-.add .qr { border-radius: 4px; }
+/* add a phone: the code on the right end of the row, over one line (mock A3) */
+.add { margin-left: auto; display: grid; justify-items: end; gap: 0.6rem; text-align: right; font-weight: 600; color: var(--ink); text-decoration: none; }
+.add .qr { width: clamp(6rem, 4rem + 3vw, 8.5rem); background: var(--sheet); padding: 0.4rem; border-radius: 8px; }
+.add > span { max-width: 22ch; }
 
 /* motion (animate skill): each moment has one job, eases out, and has a reduced-motion version */
 /* values tick: a value that just changed flashes, so you see what QNX just did */
@@ -296,3 +301,19 @@ body:has(.joined-pop[open]) .drawn { view-transition-name: none; }
   #hero, .drawn { animation-name: fade; }
   @keyframes fade { from { opacity: 0; } }
 }
+
+/* a phone that's gone quiet: dimmed, and said plainly (opacity here, above the 3D, so the phone keeps its shape) */
+.carry { position: relative; }
+.carry.offline > .p3 { opacity: 0.35; transition: opacity 200ms ease; }
+.offline-tag { position: absolute; z-index: 1; inset: 50% 0 auto; translate: 0 -50%; margin: 0 auto; width: fit-content; max-width: min(24rem, 90%); background: var(--ink); color: var(--sheet); border-radius: 10px; padding: 0.8rem 1rem; font-weight: 600; line-height: 1.35; text-align: center; }
+.thumb.offline .mini { opacity: 0.35; }
+.thumb.wait { visibility: hidden; }
+
+/* Disconnect: a plain outlined button, the same box as the phone tags, so it never competes with the QNX writes. */
+.drop, .pp-leave { font: inherit; font-weight: 600; color: var(--ink); background: none; border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1.5px var(--ink); padding: 0 1em; min-height: 44px; cursor: pointer; transition: transform 120ms ease-out, background-color 150ms ease, color 150ms ease; }
+.drop { display: block; margin: 1rem auto 0; }
+.pp-leave { min-height: 40px; color: var(--ink); }
+.drop:active, .pp-leave:active { transform: scale(0.96); }
+@media (hover: hover) and (pointer: fine) { .drop:hover, .pp-leave:hover { background: var(--ink); color: var(--sheet); } }
+.pp-foot { align-items: center; }
+@media (prefers-reduced-motion: reduce) { .drop, .pp-leave { transition: none; } }

@@ -2,7 +2,7 @@
 // everything about the phones that joined through it (any number: a friend can scan the same code and add theirs).
 // Used by /play and by the landing page's QR, which hands its tag to /play so the same phones carry on there.
 import { useEffect, useRef, useState } from "react";
-import type { Ask, ToWatcher } from "./protocol.ts";
+import type { Ask, Drop, ToWatcher } from "./protocol.ts";
 import type { Orientation } from "./Phone3D.tsx";
 
 export const QUIET_MS = 2000; // no word from a phone for this long: say so, never show its old numbers as current
@@ -91,7 +91,11 @@ export function useWatcher(tag?: string) {
     const m: Ask = { t: "ask", phone, what };
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(m));
   };
-  return { state, ask };
+  const drop = (phone: string) => {
+    const m: Drop = { t: "drop", phone };
+    if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(m));
+  };
+  return { state, ask, drop };
 }
 
 export const tagOf = (url: string) => url.split("/").pop() ?? "";

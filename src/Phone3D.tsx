@@ -1,13 +1,12 @@
-// The playground's phone in 3D: the site's drawing as the front, a back with a camera, and some thickness, turned
-// to match the real phone's orientation (alpha, beta, gamma from the phone page). CSS 3D only, no library.
+// The playground's phone in 3D: the site's drawing as the front, a back with a camera and a torch light, and a rim,
+// turned to match the real phone's orientation (alpha, beta, gamma from the phone page). CSS 3D only, no library.
 // We look at it slightly from above (.p3-view), the way you look at a phone in your hand or on a desk, so a phone
 // lying flat shows its screen instead of a sliver of edge.
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 export type Orientation = { alpha: number; beta: number; gamma: number };
 
 const rad = Math.PI / 180;
-const SLABS = 16; // layers that fill the rounded corners (enough that their steps don't show); four flat sides make the straight edges
 
 // The browser's orientation is a rotation Rz(alpha) Rx(beta) Ry(gamma) from the phone to the earth (east, north,
 // up). We look at it like someone facing the phone held upright: earth up is screen up, and the phone's screen
@@ -24,17 +23,52 @@ export function orientationMatrix({ alpha, beta, gamma }: Orientation) {
   return `matrix3d(${[0, 1, 2].flatMap((c) => [M[0][c], M[1][c], M[2][c], 0]).map((v) => v.toFixed(4)).join(",")},0,0,0,1)`;
 }
 
+const ARC = 8; // strips per rounded corner: enough that the curve reads as round at the playground's size
+
+// The rim: thin strips standing on the phone's outline (a rectangle w x h with round corners of radius r), each
+// turned to face outwards, so the edge is one closed band at any angle. Shaded by which way it faces, lit from the
+// top left. Sizes in px, measured from the phone as drawn.
+function rim(w: number, h: number) {
+  const r = w * 0.16, pts: [number, number][] = [];
+  const corner = (cx: number, cy: number, from: number) => {
+    for (let i = 0; i <= ARC; i++) {
+      const a = (from + (90 * i) / ARC) * rad;
+      pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+    }
+  };
+  corner(w - r, r, -90); corner(w - r, h - r, 0); corner(r, h - r, 90); corner(r, r, 180); // clockwise, from the top
+  return pts.map(([x0, y0], i) => {
+    const [x1, y1] = pts[(i + 1) % pts.length];
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    const turn = Math.atan2(y1 - y0, x1 - x0);
+    const light = Math.round(17 + 7 * Math.max(0, -Math.sin(turn - Math.PI / 4))); // facing up and left is lighter
+    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, len: len + 1, turn: turn / rad, light }; // +1: no hairline gaps
+  }).filter((s) => s.len > 1.5); // the corner's own end point repeats the next start
+}
+
 // torch: the light on the back is lit, with its beam.
 export function Phone3D({ o, torch, children }: { o?: Orientation; torch?: boolean; children: ReactNode }) {
+  const body = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(0);
+  useLayoutEffect(() => {
+    const el = body.current!;
+    const ro = new ResizeObserver(() => setW(el.offsetWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const thick = w * 0.085;
   return (
     <div className="p3">
       <div className="p3-view">
-        <div className={torch ? "p3-body lit" : "p3-body"} style={{ transform: o ? orientationMatrix(o) : undefined }}>
+        <div ref={body} className={torch ? "p3-body lit" : "p3-body"}
+          style={{ transform: o ? orientationMatrix(o) : undefined, ["--thick" as string]: `${thick}px` }}>
           <div className="p3-face">{children}</div>
-          {Array.from({ length: SLABS - 1 }, (_, i) => (
-            <div key={i} className="p3-slab" style={{ transform: `translateZ(calc(var(--thick) * ${(i + 1) / SLABS - 0.5}))` }} />
+          {w > 0 && rim(w, (w * 820) / 400).map((s, i) => (
+            <i key={i} className="p3-rim" style={{
+              left: s.x - s.len / 2, top: s.y - thick / 2, width: s.len, height: thick, background: `hsl(225 6% ${s.light}%)`,
+              transform: `rotateZ(${s.turn.toFixed(2)}deg) rotateX(90deg)`,
+            }} />
           ))}
-          {["l", "r", "t", "b"].map((side) => <div key={side} className={`p3-side ${side}`} />)}
           <div className="p3-back"><i /><b /><s /><s /></div>
         </div>
       </div>
