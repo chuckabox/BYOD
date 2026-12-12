@@ -30,12 +30,12 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 
 /* nav */
 .nav { display: flex; gap: clamp(1.5rem, 1rem + 2vw, 3.5rem); align-items: baseline; padding: 0.9rem var(--pad); font-weight: 500;
-  position: sticky; top: 0; z-index: 10; transition: transform 220ms var(--ease-out), background-color 150ms ease, box-shadow 150ms ease; }
+  position: sticky; top: 0; z-index: 10; transition: opacity 200ms var(--ease-out), visibility 200ms, background-color 150ms ease, box-shadow 150ms ease; }
 .nav[data-scroll="shown"] { background: var(--ground); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.06); }
-.nav[data-scroll="hidden"] { transform: translateY(-100%); background: var(--ground); }
+.nav[data-scroll="hidden"] { opacity: 0; visibility: hidden; background: var(--ground); } /* fades out on the way down, back in on the way up */
 h2[id] { scroll-margin-top: 2rem; } /* a jump to #setup leaves a little room above */
-.nav:focus-within { transform: none; } /* tabbing into it brings it back */
-@media (prefers-reduced-motion: reduce) { .nav { transition: opacity 150ms ease, visibility 150ms; } .nav[data-scroll="hidden"]:not(:focus-within) { transform: none; opacity: 0; visibility: hidden; } }
+.nav:focus-within { opacity: 1; visibility: visible; } /* tabbing into it brings it back */
+@media (prefers-reduced-motion: reduce) { .nav { transition: opacity 150ms ease, visibility 150ms; } }
 .nav a { text-decoration: none; font-size: 1.05em; }
 .nav a small { display: block; font-size: 0.7em; line-height: 1.2; color: var(--soft); font-weight: 500; }
 .nav a:hover span, .nav a[aria-current] span { text-decoration: underline; }
@@ -330,6 +330,8 @@ body:has(.pp.lit) { background: #fff; }
 .add > span { max-width: 22ch; }
 /* the playground's first word (mock A): the same pop-up as a join, the code big where the phone would be */
 .scan-pop .jp-in { grid-template-columns: clamp(11rem, 7rem + 8vw, 19rem) minmax(0, 1fr); }
+.scan-pop .jp-in > :last-child { container-type: inline-size; }
+.scan-pop h2 { font-size: min(clamp(2.4rem, 1.6rem + 2.6vw, 4.2rem), 9.4cqi); } /* 'microcontroller' always fits its column, with room to spare */
 .sp-qr { display: block; }
 .sp-qr svg { display: block; width: 100%; height: auto; border-radius: 10px; }
 .scan-pop .jp-go code { white-space: normal; }
