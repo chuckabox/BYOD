@@ -61,6 +61,22 @@ We tried the write rule on our QNX (12 Dec 2026): `blink` run as user 100 stoppe
 the same with `byod/write` granted blinked the torch, and root with the ability taken away (`on -A
 root,deny,able=byod/write`) was refused too.
 
+## Why QNX
+
+BYOD is for the people QNX Everywhere's free licence is for: students, university courses, hobbyists and hackathon
+teams, many of them on a QNX virtual machine with no board at all.
+
+- What they learn is how QNX hardware works. A real QNX driver is a resource manager too, so a program written
+  against `/dev/phone/1/torch` uses the same `open()`, `read()`, `write()` and `select()` it would on a board. Moving
+  to real hardware later changes the path, not the program.
+- The part a program relies on is bounded. byodd's dropout check runs on a timer pulse at a fixed priority above a
+  normal program's, so a busy program at normal priority can't hold it up, and a program learns that its phone is
+  gone within the timeout and one tick. Reads and writes run at the calling program's own priority, as with any QNX
+  driver.
+- The phone's side isn't real time, and we don't claim it is. Wi-Fi and the relay add delays nobody can bound, which
+  is why BYOD is for learning and prototyping. But a late phone is always reported as gone, never
+  passed off as fresh.
+
 ## Hardware 101
 
 These are the four programs most people write on their first board, as plain QNX programs with your phone as the
