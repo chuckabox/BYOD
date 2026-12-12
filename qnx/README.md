@@ -107,7 +107,7 @@ chmod +x /data/byod/hw101/*
 
 When the phone locks or leaves, each prints `phone 1 is gone, waiting for it` and carries on once it's back. Stop
 one with Ctrl-C (`blink` switches the torch off first). Checked on 12 Dec against a scripted phone (every write
-arrived) and Peter's Pixel (the taps were counted, and every tip past 30 degrees buzzed).
+arrived) and our own Pixel (the taps were counted, and every tip past 30 degrees buzzed).
 
 Run as root, they can write to the phone. A program run as another user can still read, but its writes get "Operation
 not permitted" unless it has byodd's custom ability `byod/write`:

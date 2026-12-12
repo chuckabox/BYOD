@@ -2,7 +2,7 @@
 
 Everything below is real output from our QNX 8.0 virtual machine on 12 Dec 2026, over ssh, with byodd joined to
 our live site. The phones are two scripted phones (`scripts/selftest-phone.mjs` is the same idea): phone 1 stays,
-and phone 2 stops sending partway through, the way a locked phone does. Our checks against Peter's own Pixel are in
+and phone 2 stops sending partway through, the way a locked phone does. Our checks against our own Pixel are in
 `qnx/README.md`.
 
 ![The QNX console in VirtualBox, typed live: uname, pidin showing byodd, the files of phone 1, its tilt, the torch switched on, and blink run as user 100 refused with Operation not permitted](../submission/shots/qnx-console.png)

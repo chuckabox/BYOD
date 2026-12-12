@@ -9,6 +9,8 @@ import { tagOf, useWatcher } from "./useWatcher.ts";
 
 const REPO = "https://github.com/chuckabox/QNX-Hackathon"; // the public repo, once it exists
 const CODELAB = `${REPO}/blob/main/docs/byod-hardware-101.md`;
+// The film's YouTube id. Empty until it's up: then the section shows the photos alone, never a play button that goes nowhere.
+const FILM = "";
 // Runs as it is on QNX's shell with today's byodd.
 const ALARM = '\nwhile true; do\n  set -- $(cat /dev/phone/1/tilt)\n  [ "${1%.*}" -gt 30 ] &&\n    echo 300 > /dev/phone/1/buzz\n  sleep 0.2\ndone';
 const LEFT = [
@@ -106,6 +108,36 @@ function Callout({ name, what, file, side, on }: { name: string; what: string; f
   );
 }
 
+// Photos of a real phone on our QNX, and the film beside them once it's up. Clicking the poster swaps in YouTube's
+// player (no YouTube on the page until then).
+function Real() {
+  const [playing, setPlaying] = useState(false);
+  const photos = (
+    <>
+      <img src="/photos/torch.webp" width="1100" height="1050" loading="lazy" alt="A real phone held up in front of the playground, its torch lit. On screen, the drawn phone shines the same light, labelled /dev/phone/3/torch." />
+      <img src="/photos/live.webp" width="1440" height="800" loading="lazy" alt="A real phone tipped back with key c held. On screen, the drawn phone is tipped the same way, with c lit, and the line phone 2, connected to our QNX." />
+    </>
+  );
+  return (
+    <section className={FILM ? "real with-film" : "real"} aria-labelledby="real">
+      <h2 id="real">see it on <b>a real phone.</b></h2>
+      {FILM && (
+        <div className="film">
+          {playing ? (
+            <iframe src={`https://www.youtube-nocookie.com/embed/${FILM}?autoplay=1`} title="The BYOD film" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+          ) : (
+            <button onClick={() => setPlaying(true)} aria-label="play the BYOD film">
+              <img src={`https://img.youtube.com/vi/${FILM}/maxresdefault.jpg`} alt="" />
+              <span className="play" aria-hidden="true"><i /></span>
+            </button>
+          )}
+        </div>
+      )}
+      <div className="shots">{photos}</div>
+    </section>
+  );
+}
+
 export function Site() {
   const status = useStatus();
   useEffect(() => { // the browser looks for #setup before React draws it, so go there once the fonts are in
@@ -175,6 +207,7 @@ export function Site() {
         </section>
 
         {join}
+        <Real />
         {why}
 
         <section className="setup" aria-labelledby="setup">
