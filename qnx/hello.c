@@ -1,4 +1,4 @@
-// PLAN piece 2: proves the toolchain and the QEMU target. Prints the OS it runs on.
+// Proves the toolchain and the QNX target. Prints the OS it runs on.
 #include <stdio.h>
 #include <sys/utsname.h>
 

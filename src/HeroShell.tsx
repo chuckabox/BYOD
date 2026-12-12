@@ -1,5 +1,5 @@
 // The hero's example QNX shell: types the commands a beginner would, and the drawn phone reacts to each.
-// An illustration on a loop, labelled as an example, so it's never taken for a live QNX (CLAUDE.md rule 4).
+// An illustration on a loop, labelled as an example, so it's never taken for a live QNX.
 import { useEffect, useState } from "react";
 
 type Step = { cmd: string; file: string; out?: string };

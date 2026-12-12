@@ -1,4 +1,4 @@
-// The messages between phone, relay and QNX board. Source of truth: PLAN.md, "The contracts". Change it there first.
+// The messages between phone, relay and QNX board. The source of truth: change it here first, then the relay and byodd.
 export type Cap = "motion" | "buttons" | "screen" | "buzz" | "torch" | "sound";
 export type PhoneId = string;
 

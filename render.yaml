@@ -1,4 +1,4 @@
-# Render: one Node web service running server.js (the site, the phone page and, from PLAN piece 3, the relay).
+# Render: one Node web service running server.js (the site, the phone page and the relay).
 # New > Blueprint, pick this repo. No env vars and no keys. QNX never runs here (licence 4.2.6).
 services:
   - type: web

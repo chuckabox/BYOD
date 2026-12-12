@@ -1,4 +1,4 @@
-// The playground's link to the relay (role=watch, PLAN.md "The contracts"): a join link with a private tag, and
+// The playground's link to the relay (role=watch, src/protocol.ts): a join link with a private tag, and
 // everything about the phones that joined through it (any number: a friend can scan the same code and add theirs).
 // Used by /play and by the landing page's QR, which hands its tag to /play so the same phones carry on there.
 import { useEffect, useRef, useState } from "react";

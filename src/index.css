@@ -1,4 +1,4 @@
-/* The spec sheet (DESIGN.md). Tokens there; text scales with the screen and still follows browser zoom. */
+/* The spec sheet. Text scales with the screen and still follows browser zoom. */
 @font-face { font-family: "Chivo"; font-weight: 400 800; font-display: swap; src: url("/fonts/chivo-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "Chivo"; font-weight: 400 800; font-display: swap; src: url("/fonts/chivo-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "Chivo Mono"; font-weight: 400 600; font-display: swap; src: url("/fonts/chivo-mono-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
@@ -10,8 +10,8 @@
   --signal: #ff5a1f; --signal-text: #9e3008;
   --mono: "Chivo Mono", ui-monospace, monospace;
   --pad: clamp(1.25rem, 0.5rem + 3vw, 3.5rem);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* on-screen movement (animate skill) */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* entering (animate skill) */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* on-screen movement */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* entering */
   color-scheme: light;
   scrollbar-gutter: stable; /* the page never shifts when a scrollbar comes or goes */
   scrollbar-color: var(--line) var(--ground); /* the scrollbar in the page's own greys */
@@ -187,7 +187,7 @@ body:has(.pp.lit) { background: #fff; }
 .pp.lit { --sheet: #fff; --key: #fff; }
 @media (prefers-reduced-motion: reduce) { .pp-keys button, .pp-go button, .drawn { transition: none; } .shake { animation: none; } .drawn.tipped { transform: rotate(-9deg); } }
 
-/* the playground (/play): mock C2. The faint grid is from TE's EP sample tool, the reference the owner picked. */
+/* the playground (/play). The faint grid is from Teenage Engineering's EP sample tool. */
 .play-page { --grid: rgba(22, 23, 24, 0.055); background: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 28px 28px, var(--ground); min-height: 100svh; overflow-x: clip; /* a turned 3D phone may poke past the edge */ }
 .play { padding: 0 var(--pad) clamp(3rem, 2rem + 3vw, 5rem); }
 .bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.8rem clamp(1.5rem, 1rem + 2vw, 3.5rem); padding: 1.6rem 0 0.6rem; }
@@ -266,7 +266,7 @@ body:has(.pp.lit) { background: #fff; }
 }
 @media (prefers-reduced-motion: reduce) { .p3-body, .go, .p3-back b, .p3-back s { transition: none; } }
 
-/* several phones on one code (mock A of mocks/play-many.html): every phone small and moving, the picked one big */
+/* several phones on one code: every phone small and moving, the picked one big */
 .strip { display: flex; flex-wrap: wrap; gap: 1rem 0.4rem; align-items: end; margin-top: 1.4rem; }
 .thumb { font: inherit; background: none; border: 0; padding: 0; color: var(--ink); display: grid; gap: 0.5rem; justify-items: center; cursor: pointer; }
 /* each mini sits in a box as tall as the phone and a bit wider, so one turned sideways never runs into the next */
@@ -282,7 +282,7 @@ body:has(.pp.lit) { background: #fff; }
 .add .qr { width: clamp(6rem, 4rem + 3vw, 8.5rem); background: var(--sheet); padding: 0.4rem; border-radius: 8px; }
 .add > span { max-width: 22ch; }
 
-/* motion (animate skill): each moment has one job, eases out, and has a reduced-motion version */
+/* motion: each moment has one job, eases out, and has a reduced-motion version */
 /* values tick: a value that just changed flashes, so you see what QNX just did */
 .val.tick { animation: tick 700ms var(--ease-out); border-radius: 4px; width: fit-content; padding-inline: 0.15em; margin-inline: -0.15em; }
 .callout.l .val.tick { margin-inline-start: auto; } /* right-aligned callouts keep a flashing value on their right */
@@ -328,7 +328,7 @@ body:has(.joined-pop[open]) .drawn { view-transition-name: none; }
 .pp-foot { align-items: center; }
 @media (prefers-reduced-motion: reduce) { .drop, .pp-leave { transition: none; } }
 
-/* The status line sits above the phone it's about (mock L1 of mocks/play-demo.html). */
+/* The status line sits above the phone it's about. */
 .play-centre { align-content: center; }
 .phone-state { font-weight: 700; font-size: 1.15em; margin: 0 0 1.2rem; text-align: center; text-wrap: balance; max-width: 30ch; min-height: 1.45em; }
 .phone-state i { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--signal); margin-right: 0.5em; }

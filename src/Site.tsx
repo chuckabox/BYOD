@@ -1,4 +1,4 @@
-// The site at /: the spec sheet (DESIGN.md). Says "live" only while a real QNX board is connected (CLAUDE.md rule 4).
+// The site at /: the spec sheet. Says "live" only while a real QNX board is connected.
 import { useEffect, useState } from "react";
 import type { SiteStatus } from "./protocol.ts";
 import { PhoneDrawing } from "./PhoneDrawing.tsx";
@@ -7,7 +7,7 @@ import { JoinQR } from "./JoinQR.tsx";
 import { JoinedPopup } from "./JoinedPopup.tsx";
 import { tagOf, useWatcher } from "./useWatcher.ts";
 
-const REPO = "https://github.com/chuckabox/QNX-Hackathon"; // the public copy replaces this before submitting (PLAN piece 20)
+const REPO = "https://github.com/chuckabox/QNX-Hackathon"; // the public repo, once it exists
 const CODELAB = `${REPO}/blob/main/docs/byod-hardware-101.md`;
 // Runs as it is on QNX's shell with today's byodd.
 const ALARM = '\nwhile true; do\n  set -- $(cat /dev/phone/1/tilt)\n  [ "${1%.*}" -gt 30 ] &&\n    echo 300 > /dev/phone/1/buzz\n  sleep 0.2\ndone';
@@ -64,7 +64,7 @@ export function Nav({ here }: { here?: "play" }) {
   );
 }
 
-// The footer on every page but the phone's (mock C of mocks/site-finish.html, picked 12 Dec): one row, TE's.
+// The footer on every page but the phone's: one row, like Teenage Engineering's.
 export function Foot() {
   return (
     <footer className="foot">

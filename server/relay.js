@@ -1,5 +1,5 @@
 // The relay: pairs one QNX board with its phones by a 4-letter code and passes messages between them.
-// Contracts: PLAN.md, "The contracts". A phone only ever reaches the board whose code it joined (CLAUDE.md rule 1).
+// Contracts: src/protocol.ts. A phone only ever reaches the board whose code it joined: never another pair's.
 //   wss://<site>/ws?role=board[&public=1] -> { t: "code", code, url }   (public: the site shows its QR)
 //   wss://<site>/ws?role=phone&code=ABCD  -> { t: "status", board, phone }
 //   wss://<site>/ws?role=watch[&tag=T]    -> { t: "watch", code, url }   (the playground, on the demo board only)
@@ -165,7 +165,7 @@ export function attachRelay(server) {
 }
 
 // GET /api/status: is the demo board (a QNX started with byodd -p) connected right now, and its join link, so the
-// site can show its QR (CLAUDE.md rule 4). Private boards never show here.
+// site can show its QR, and say live only while a real QNX is connected. Private boards never show here.
 // ponytail: anyone can connect a board with public=1; add a shared secret if a stranger ever does.
 export function status() {
   const demo = [...boards.entries()].find(([, b]) => b.open);

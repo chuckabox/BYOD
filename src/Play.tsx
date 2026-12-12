@@ -1,6 +1,6 @@
-// The playground at /play (DESIGN.md, mock C2): your own phone joins our QNX demo board through this page's QR, and
-// the page shows only the phones that joined through it (the relay's watcher, PLAN piece 11a). A friend can scan the
-// same code and add theirs: every phone moves in a strip under the bar (mock A of mocks/play-many.html), and the one
+// The playground at /play: your own phone joins our QNX demo board through this page's QR, and
+// the page shows only the phones that joined through it (the relay's watcher). A friend can scan the
+// same code and add theirs: every phone moves in a strip under the bar, and the one
 // you pick is drawn big, with the callouts. The buttons ask QNX to buzz it, write on it, flip its torch or beep it,
 // and QNX does the write. Says "live" only while QNX and the phone really are.
 import { useEffect, useState, type ReactNode } from "react";
@@ -61,7 +61,7 @@ export function Play() {
   const can = !!live && !quiet;
   const offline = (p: Live) => now - p.seen > QUIET_MS;
 
-  // The status line, above the phone it's about (mock L1 of mocks/play-demo.html).
+  // The status line, above the phone it's about.
   const status: [string, ReactNode, string?] =
     state.stage === "finding" && !isDemo ? ["", "\u00a0"] : // blank until known, so no placeholder words swap out
     state.stage === "off" ? ["", "our QNX is offline", "probably restarting, back in a few minutes"] :

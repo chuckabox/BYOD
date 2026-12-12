@@ -1,4 +1,4 @@
-// The site's drawing of a phone running the BYOD page (DESIGN.md, "The surfaces"). An illustration, except on the demo phone, where its keys press.
+// The site's drawing of a phone running the BYOD page. An illustration, except on the demo phone, where its keys press.
 import type { PointerEvent } from "react";
 const F = "Chivo, sans-serif";
 const KEYS = [["a", 42, 420], ["b", 210, 420], ["c", 42, 530], ["d", 210, 530]] as const;

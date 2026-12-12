@@ -1,4 +1,4 @@
-// The pop-up when your phone joins from the landing page's QR (DESIGN.md, mock B of mocks/joined-popup.html): your
+// The pop-up when your phone joins from the landing page's QR: your
 // phone drawn as QNX just set it ("connected to QNX, you're phone N"), and the way on to the playground. Opens once
 // per join. A native dialog, so Esc, focus and the backdrop come with it.
 import { useEffect, useRef } from "react";

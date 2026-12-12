@@ -1,4 +1,4 @@
-// PLAN piece 3: proves QNX reaches the relay. Connects, sends one message if given, prints what comes back.
+// Proves QNX reaches the relay. Connects, sends one message if given, prints what comes back.
 // Joined as a board, it writes "hello from QNX" on each phone that joins.
 //   wstest ws://192.168.56.1:3000/ws?role=board
 //   wstest wss://echo.websocket.org/ "hello"

@@ -9,7 +9,7 @@
 //   /dev/phone/<n>/screen   write: text to show on the phone
 //   /dev/phone/<n>/torch    write: 1 on, 0 off (a phone with no torch lights its screen instead)
 //   /dev/phone/<n>/sound    write: "hz ms", a tone (20 to 20000 Hz, 1 to 2000 ms)
-// A phone that left, or sent nothing for -t ms, reads as gone (EHOSTDOWN), never as old numbers (CLAUDE.md rule 2),
+// A phone that left, or sent nothing for -t ms, reads as gone (EHOSTDOWN), never as old numbers (BYOD's honesty rule),
 // and a write to it fails the same way, so a program that only writes (blink) learns it too.
 // Every phone file works with select() and ionotify(): a program can sleep until something changes instead of
 // polling. status wakes it when the phone goes gone or comes back (within -t ms plus a 100 ms check); tilt and

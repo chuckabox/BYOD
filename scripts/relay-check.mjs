@@ -1,4 +1,4 @@
-// Checks the relay against PLAN.md's contracts, with fake boards and phones on a throwaway port.
+// Checks the relay against the message contracts in src/protocol.ts, with fake boards and phones on a throwaway port.
 //   node scripts/relay-check.mjs
 import assert from "node:assert/strict";
 import { createServer } from "node:http";

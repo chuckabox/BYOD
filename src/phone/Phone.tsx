@@ -1,5 +1,5 @@
 // The phone page at /j/<code>: joins the QNX board with that code, streams motion and the a to d buttons, and
-// buzzes, shows text, lights the torch or plays a tone on command. The look is DESIGN.md's spec sheet.
+// buzzes, shows text, lights the torch or plays a tone on command. The look is the site's spec sheet.
 import { useEffect, useRef, useState } from "react";
 import type { Beat, Button, Cap, Hello, Motion, ToPhone } from "../protocol.ts";
 
