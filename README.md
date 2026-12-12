@@ -1,26 +1,65 @@
-![BYOD: <what's on screen in this shot>](submission/shots/hero.png)
+![The BYOD playground, its demo phone joined to our QNX: the drawn phone is tipped over, with "hello from QNX" on its screen, key a lit and its torch on. Around it, each part of the phone is named with the QNX file it became, like /dev/phone/1/tilt reading 41.0 28.0 and /dev/phone/1/buttons reading a down](submission/shots/hero.png)
 
 # BYOD
 
-<One line: what it does and for whom.>
+No board? Your phone is one. Scan a code and QNX 8.0 gets a button, a light, a buzzer, a screen and a tilt sensor,
+so you can start building hardware today.
 
-**Try it:** <live url> · **Video:** <YouTube link> · **Devpost:** <project link>
+- Try it: [byod-va9q.onrender.com/play](https://byod-va9q.onrender.com/play), the playground
+- Learn it: [Hardware 101 on QNX 8.0, with your phone as the board](docs/byod-hardware-101.md), our codelab
 
-<What judges need to get in: no sign-up, just a phone to scan the code.>
+There's nothing to sign up for. Open the playground and scan its code with your phone (Android Chrome does
+everything; an iPhone can't buzz or light its torch from a web page). No phone to hand? Drag the drawn demo phone
+instead, and it joins our QNX the same way. Our QNX is a virtual machine on our own PC, because its licence keeps it
+off rented cloud servers. If the site says QNX is offline, it's most likely restarting and back in a few minutes.
 
 ## What it does
 
-1. <What you do first, and what you see.>
-2. <...>
-3. <The demo moment: the part to try first.>
+1. byodd, our program for QNX, joins the site and gets a code. `cat /dev/phone/pair` draws it as a QR code in the
+   QNX shell.
+2. You scan the code and tap join. The phone says it's connected and which phone it is, and QNX now has a folder for
+   it: `/dev/phone/1/` holds `tilt`, `motion`, `buttons`, `screen`, `buzz`, `torch`, `sound` and `status`.
+3. **Try this first:** tip the phone and run `cat /dev/phone/1/tilt`, and the numbers follow your hand. Run
+   `echo 300 > /dev/phone/1/buzz` and the phone in your hand buzzes. The playground shows the same thing without a
+   QNX of your own.
+4. Lock the phone (or lose signal) and QNX says so: its files answer "Host is down" and `status` says gone, so
+   a program never reads old numbers as new ones. Unlock it and it carries on as the same phone.
+5. A friend scans the same code and becomes phone 2, with their own folder.
 
-<What it doesn't do yet, in one honest line.>
+It doesn't pretend to be a real chip yet. There's no I2C or GPIO to wire to, only files, and the timing is a web
+page's, so it's for learning and prototyping, not for anything that needs exact timing.
 
-## How it's built
+## Where QNX shows
 
-<Two or three lines: the stack, and where the interesting part lives in the code.>
+byodd is a QNX resource manager: a program that answers the file system's messages itself. `/dev/phone/1/tilt` is a
+file only because byodd answers for it. Everything here is in `qnx/byodd.c` unless it says otherwise.
 
-**The hard bit:** <the problem that took longest, and how we got past it.>
+- Who may write is a custom QNX ability. Anyone can read a phone, but making it buzz, show text, light its torch
+  or beep needs root or the ability `byod/write`. byodd makes the ability at start with `procmgr_ability_create()`
+  and asks the kernel on each write with `iofunc_client_info_able()` (`may_write()`). Anyone else gets "Operation
+  not permitted". To let a program run as another user write, grant it with QNX's `on`:
+  `on -u 100 -A nonroot,allow,able=byod/write ./blink`.
+- Programs sleep until a phone changes. `io_notify()` takes `select()` and `ionotify()` requests on every
+  phone file, and `changed()` wakes them with `iofunc_notify_trigger()`. Each open remembers the last change it read
+  in our own OCB, the record QNX keeps for each open (`struct ocb`, made in `ocb_calloc()`), so `select()` says ready only when there's something new
+  for that reader. `qnx/examples/watch.c` waits with `ionotify()` and pulses, and `byod_wait()` in `qnx/byod.h`
+  with `select()`.
+- Dropouts come from a QNX timer. A `timer_create()` timer sends a pulse every <!--claim:check_ms-->100<!--/claim--> ms into
+  byodd's own message loop (`pulse_attach()`, `on_tick()`), and `check()` marks a phone gone once it has been
+  silent for <!--claim:timeout_s-->1.5<!--/claim--> s (`-t` changes it).
+- byodd runs on one thread with no locks. The relay's socket joins the same loop as the file messages through `select_attach()`
+  (`on_relay()`), so a phone's new sample and a program's read never race.
+- byodd's loop runs at a fixed priority: `main()` puts the loop at round-robin priority <!--claim:priority-->20<!--/claim--> with
+  `pthread_setschedparam()`, above a normal program's 10, and the timer's pulse carries the same priority (`-P`
+  changes it). `pidin` lists byodd as `20r`. A program's own read or write is still handled at that program's
+  priority, as QNX does for every message.
+- The phone files are ordinary QNX paths. `attach()` puts each path in QNX's namespace with `resmgr_attach()`, and `io_read()`
+  and `io_write()` answer them. A `cat` or an `echo` in the shell is a message to byodd, which is why the
+  one-liners below work with no library.
+
+We tried the write rule on our QNX (12 Dec 2026): `blink` run as user 100 stopped with "Operation not permitted",
+the same with `byod/write` granted blinked the torch, and root with the ability taken away (`on -A
+root,deny,able=byod/write`) was refused too.
 
 ## Hardware 101
 
@@ -75,46 +114,82 @@ come back. Build them with `qnx\build.bat`; the steps to copy and run them on QN
 
 </details>
 
-## Where QNX shows
+## How it's built
 
-byodd is a QNX resource manager: a program that answers the file system's messages itself. `/dev/phone/1/tilt` is a
-file only because byodd answers for it. Everything here is in `qnx/byodd.c` unless it says otherwise.
+Three parts talk over secure WebSockets. On QNX, byodd (`qnx/byodd.c`, C) is the resource manager above, with our
+own small WebSocket client over QNX's OpenSSL 3 (`qnx/ws.c`). The site and relay (`server.js`, `server/relay.js`,
+Node) run on Render, and the relay pairs a QNX with its phones by code and never passes messages between pairs. The
+phone page (`src/phone/`, React) reads the phone's motion sensors and buttons and does what QNX writes.
 
-- Who may write is a custom QNX ability. Anyone can read a phone, but making it buzz, show text, light its torch
-  or beep needs root or the ability `byod/write`. byodd makes the ability at start with `procmgr_ability_create()`
-  and asks the kernel on each write with `iofunc_client_info_able()` (`may_write()`). Anyone else gets "Operation
-  not permitted". To let a program run as another user write, grant it with QNX's `on`:
-  `on -u 100 -A nonroot,allow,able=byod/write ./blink`.
-- Programs sleep until a phone changes. `io_notify()` takes `select()` and `ionotify()` requests on every
-  phone file, and `changed()` wakes them with `iofunc_notify_trigger()`. Each open remembers the last change it read
-  in our own OCB, the record QNX keeps for each open (`struct ocb`, made in `ocb_calloc()`), so `select()` says ready only when there's something new
-  for that reader. `qnx/examples/watch.c` waits with `ionotify()` and pulses, and `byod_wait()` in `qnx/byod.h`
-  with `select()`.
-- Dropouts come from a QNX timer. A `timer_create()` timer sends a pulse every <!--claim:check_ms-->100<!--/claim--> ms into
-  byodd's own message loop (`pulse_attach()`, `on_tick()`), and `check()` marks a phone gone once it has been
-  silent for <!--claim:timeout_s-->1.5<!--/claim--> s (`-t` changes it).
-- byodd runs on one thread with no locks. The relay's socket joins the same loop as the file messages through `select_attach()`
-  (`on_relay()`), so a phone's new sample and a program's read never race.
-- byodd's loop runs at a fixed priority: `main()` puts the loop at round-robin priority <!--claim:priority-->20<!--/claim--> with
-  `pthread_setschedparam()`, above a normal program's 10, and the timer's pulse carries the same priority (`-P`
-  changes it). `pidin` lists byodd as `20r`. A program's own read or write is still handled at that program's
-  priority, as QNX does for every message.
-- The phone files are ordinary QNX paths. `attach()` puts each path in QNX's namespace with `resmgr_attach()`, and `io_read()`
-  and `io_write()` answer them. A `cat` or an `echo` in the shell is a message to byodd, which is why the
-  one-liners above work with no library.
+```mermaid
+flowchart LR
+  subgraph VM["VirtualBox: QNX 8.0 x86_64"]
+    APP["Programs: cat, echo, Hardware 101 (C)"] -- "open, read, write /dev/phone/..." --> RM["byodd, a resource manager (C)"]
+  end
+  RM -- "wss, JSON" --> RELAY["Site and relay on Render (Node)"]
+  PHONE["Phone: the BYOD page in Chrome"] -- "wss, JSON" --> RELAY
+```
 
-We tried the write rule on our QNX (12 Dec 2026): `blink` run as user 100 stopped with "Operation not permitted",
-the same with `byod/write` granted blinked the torch, and root with the ability taken away (`on -A
-root,deny,able=byod/write`) was refused too.
+The part that took longest was knowing when the link had died. Render's proxy answers WebSocket pings itself, so a
+QNX that had frozen or lost its network still looked connected, and the site kept saying "live". Now byodd sends
+the relay a heartbeat on a QNX timer pulse, and the relay drops a board whose heartbeat stops. byodd quits when the
+relay stops answering, and `qnx/run.sh` starts a fresh one. We tested it by cutting the VM's internet and resetting
+it (`qnx/README.md` has the details).
+
+## Other ways to get a phone's sensors
+
+- [PhoneHAT](https://github.com/samarthkumble/phonehat), also at this hackathon, makes the phone's motion look like
+  an I2C sensor chip to QNX, with air drums and a codelab. BYOD is the whole board, output as
+  well as input: QNX writes to the phone's screen, buzzer, torch and speaker and reads its buttons, and BYOD pairs
+  phones by QR code, takes several at once and reports dropouts.
+- Ghostboard, at this hackathon too, simulates a Raspberry Pi's hardware so QNX's samples run with no board. Its
+  numbers are made up, and BYOD's come from a real phone in a real hand.
+- Arduino Cloud's IoT Remote app can send a phone's sensors to Arduino's cloud, for its dashboards and other
+  Arduino devices. Nothing there reaches a program on QNX.
 
 ## Run it
 
+- QNX version: QNX 8.0, from QNX SDP 8.0.6 (free for learning and hobby use with QNX Everywhere)
+- Target: an x86_64 QNX virtual machine in VirtualBox on Windows, made with `mkqnximage --type=vbox`
+- Toolchain: `qcc` from QNX SDP 8.0 (`-Vgcc_ntox86_64`), through `qnx\build.bat`
+
+The quick way uses our site, so you only need QNX and a phone. Our codelab goes through every step from a bare
+Windows PC; these are the short version.
+
+1. Make the QNX virtual machine and give it internet and CA certificates: `qnx/README.md`, "Set up once".
+2. Build everything for QNX, from a `cmd` window in this repo: `qnx\build.bat`. It puts byodd and the examples in
+   `qnx\out\`.
+3. Copy byodd over and start it against our site:
+
+   ```
+   scp -i %USERPROFILE%\qnx-vm\local\byod_key qnx\out\byodd root@<vm ip>:/data/byod/
+   ssh -i %USERPROFILE%\qnx-vm\local\byod_key root@<vm ip>
+   /data/byod/byodd wss://byod-va9q.onrender.com &
+   cat /dev/phone/pair
+   ```
+
+4. Scan the QR with your phone, then try `cat /dev/phone/1/tilt` and `echo 300 > /dev/phone/1/buzz`.
+
+<details><summary>Run the site and relay yourself</summary>
+
+With Node 24:
+
 ```
 npm install
-npm run dev
-npm test                  # checks every number in this README against the code
+npm test           # the relay's own checks, and every number in this README against the code
+npm run build
+npm start          # the site and relay on port 3000
 ```
+
+Then point byodd at your PC (the VM sees it at 192.168.56.1): `/data/byod/byodd ws://192.168.56.1:3000`. A phone
+only gives a web page its motion sensors over HTTPS, so for phones put the site behind HTTPS (or use ours).
+
+</details>
 
 ## Credits
 
-Built by <the credited names from CLAUDE.md's Team table, not GitHub handles> for <hackathon> (<link>). Music, fonts and art are listed in `CREDITS.md`. Licence: <licence>.
+Built by chuckabox for the [QNX Global Hackathon 2026](https://qnx.devpost.com/). The QR code generators are
+Project Nayuki's (MIT), and every font and asset is listed in [CREDITS.md](CREDITS.md). Licence: [MIT](LICENSE).
+
+We used AI tools: Claude Code (Anthropic's Claude) helped write the code and the words, and Gemini (Nano Banana)
+made the first picture the favicon was drawn from.
