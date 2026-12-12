@@ -8,7 +8,7 @@ import { JoinedPopup } from "./JoinedPopup.tsx";
 import { tagOf, useWatcher } from "./useWatcher.ts";
 
 const REPO = "https://github.com/chuckabox/QNX-Hackathon"; // the public repo, once it exists
-const CODELAB = `${REPO}/blob/main/docs/byod-hardware-101.md`;
+const CODELAB = "/codelab";
 // The film's YouTube id. Empty until it's up: then the section shows the photos alone, never a play button that goes nowhere.
 const FILM = "";
 // Runs as it is on QNX's shell with today's byodd.
@@ -55,14 +55,14 @@ function useNavShown() {
   return state;
 }
 
-export function Nav({ here }: { here?: "play" }) {
+export function Nav({ here }: { here?: "play" | "codelab" }) {
   const shown = useNavShown();
   return (
     <nav className="nav" data-scroll={shown}>
       <a className="brand" href="/">BYOD</a>
       <a href="/#setup"><span>set it up</span><small>from QNX to your phone</small></a>
       <a href="/play" aria-current={here === "play" ? "page" : undefined}><span>playground</span><small>your phone, live</small></a>
-      <a href={CODELAB}><span>codelab</span><small>hardware 101</small></a>
+      <a href={CODELAB} aria-current={here === "codelab" ? "page" : undefined}><span>codelab</span><small>hardware 101</small></a>
       <a href={REPO}><span>source</span><small>github, MIT</small></a>
     </nav>
   );

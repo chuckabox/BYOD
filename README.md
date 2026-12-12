@@ -6,7 +6,7 @@ No board? Your phone is one. Scan a code and QNX 8.0 gets a button, a light, a b
 so you can start building hardware today.
 
 - Try it: [byod-va9q.onrender.com/play](https://byod-va9q.onrender.com/play), the playground
-- Learn it: [Hardware 101 on QNX 8.0, with your phone as the board](docs/byod-hardware-101.md), our codelab
+- Learn it: [Hardware 101 on QNX 8.0, with your phone as the board](https://byod-va9q.onrender.com/codelab), our codelab (the same steps are in [docs/byod-hardware-101.md](docs/byod-hardware-101.md))
 
 There's nothing to sign up for. Open the playground and scan its code with your phone (Android Chrome does
 everything; an iPhone can't buzz or light its torch from a web page). No phone to hand? Drag the drawn demo phone

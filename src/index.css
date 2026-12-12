@@ -381,3 +381,30 @@ body:has(.joined-pop[open]) .drawn { view-transition-name: none; }
 /* The demo phone: drag it to tilt it. */
 .carry.demo { cursor: grab; touch-action: none; user-select: none; }
 .carry.demo:active { cursor: grabbing; }
+
+/* /codelab: the codelab on one page, its steps kept on the left (mock B) */
+.lab { margin: 0 var(--pad); padding: clamp(2rem, 1rem + 3vw, 5rem) 0 clamp(4rem, 2rem + 5vw, 8rem); }
+.lab h1 { font-weight: 600; font-size: clamp(2.4rem, 1.4rem + 3vw, 5rem); letter-spacing: -0.02em; line-height: 1; max-width: 20ch; text-wrap: balance; margin: 0; }
+.lab .sum { max-width: 62ch; margin-top: 1rem; font-size: clamp(1.05rem, 0.95rem + 0.3vw, 1.3rem); font-weight: 500; text-wrap: pretty; }
+.lab .meta { margin-top: 0.6rem; color: var(--soft); }
+.lab .cols { display: grid; grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr); gap: clamp(2rem, 1rem + 4vw, 6rem); margin-top: 1.5rem; }
+.lab aside { position: sticky; top: 6rem; align-self: start; padding-top: 2.6rem; }
+.lab .toc { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.15rem; }
+.lab .toc a { display: grid; grid-template-columns: 2.2rem 1fr auto; gap: 0.5rem; padding: 0.45rem 0.6rem; border-radius: 6px; color: var(--ink); text-decoration: none; font-weight: 500; transition: background-color 150ms ease; }
+.lab .toc .n, .lab .toc small { font-family: var(--mono); color: var(--soft); font-variant-numeric: tabular-nums; }
+.lab .toc a:hover, .lab .toc a[aria-current] { background: var(--sheet); }
+.lab .toc a[aria-current] .n { color: var(--signal-text); font-weight: 600; }
+.lab .body { max-width: 74ch; }
+.lab .body h2 { font-weight: 600; font-size: clamp(1.6rem, 1.2rem + 1vw, 2.4rem); letter-spacing: -0.015em; line-height: 1.1; margin: 3.5rem 0 1rem; scroll-margin-top: 2rem; text-wrap: balance; }
+.lab .body section:first-child h2 { margin-top: 2.6rem; }
+.lab .body h3 { font-weight: 600; font-size: 1.15em; margin: 1.8rem 0 0.5rem; }
+.lab .body p, .lab .body li { line-height: 1.55; text-wrap: pretty; }
+.lab .body p + p { margin-top: 0.8rem; }
+.lab .body ul, .lab .body ol { padding-left: 1.3rem; display: grid; gap: 0.4rem; margin: 0.8rem 0; }
+.lab .body pre { background: var(--sheet); border-radius: 8px; padding: 1rem 1.2rem; overflow-x: auto; margin: 1rem 0; font-size: 0.88em; line-height: 1.5; }
+.lab .body :not(pre) > code { background: var(--sheet); border-radius: 4px; padding: 0.05em 0.3em; font-size: 0.92em; overflow-wrap: anywhere; }
+.lab .body a { color: var(--ink); text-underline-offset: 0.2em; }
+@media (max-width: 900px) {
+  .lab .cols { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .lab aside { position: static; }
+}
