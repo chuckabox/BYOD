@@ -12,17 +12,25 @@ const G = 9.81;
 const rad = Math.PI / 180;
 const REST: Orientation = { alpha: 0, beta: 25, gamma: 0 }; // lying back a little, screen towards you
 const PER_PX = 0.4; // degrees of tilt per pixel dragged
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const wrap = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180; // any angle into -180..180
+
+// A drag turns the phone freely: up and down tips it over (pitch), side to side rolls it (roll), all the way round.
+// A real phone reports beta in -180..180 and gamma in -90..90, so a roll past 90 is written the way a real phone
+// would: (alpha, beta, gamma) and (alpha + 180, 180 - beta, gamma + 180) are the same turn.
+function pose(pitch: number, roll: number): Orientation {
+  const beta = wrap(pitch), gamma = wrap(roll);
+  return gamma >= -90 && gamma < 90 ? { alpha: 0, beta, gamma } : { alpha: 180, beta: wrap(180 - beta), gamma: wrap(gamma + 180) };
+}
 
 // url: the watcher's join link, /j/<code>/<tag>.
 export function useDemo(url?: string) {
   const [id, setId] = useState<string>();
   const [o, setO] = useState(REST);
   const [down, setDown] = useState<string>();
-  const pose = useRef(REST);
+  const turn = useRef({ pitch: REST.beta, roll: REST.gamma }); // the drag so far, unbounded
   const ws = useRef<WebSocket | null>(null);
   const audio = useRef<AudioContext>(undefined);
-  const from = useRef<{ x: number; y: number; o: Orientation }>(null);
+  const from = useRef<{ x: number; y: number; pitch: number; roll: number }>(null);
   const held = useRef<string>(undefined);
   const link = url?.match(/\/j\/([A-Z]{4})\/([A-Z]{6})/i);
 
@@ -45,7 +53,7 @@ export function useDemo(url?: string) {
       s.send(JSON.stringify(hello));
       if (held.current) send({ t: "button", id: held.current as Button["id"], down: true }); // pressed before the link opened
       timer = setInterval(() => {
-        const { alpha, beta, gamma } = pose.current; // gravity as the phone's own sensor would feel it
+        const { alpha, beta, gamma } = pose(turn.current.pitch, turn.current.roll); // gravity as the phone's own sensor would feel it
         const m: Motion = {
           t: "motion", seq: seq++, ms: Math.round(performance.now()), alpha, beta, gamma,
           ax: -G * Math.sin(gamma * rad) * Math.cos(beta * rad), ay: G * Math.sin(beta * rad), az: G * Math.cos(beta * rad) * Math.cos(gamma * rad),
@@ -78,13 +86,13 @@ export function useDemo(url?: string) {
     onPointerDown(e: PointerEvent<HTMLElement>) {
       join();
       e.currentTarget.setPointerCapture(e.pointerId);
-      from.current = { x: e.clientX, y: e.clientY, o: pose.current };
+      from.current = { x: e.clientX, y: e.clientY, ...turn.current };
     },
     onPointerMove(e: PointerEvent<HTMLElement>) {
       if (!from.current) return;
-      const { x, y, o: o0 } = from.current;
-      pose.current = { alpha: 0, beta: clamp(o0.beta - (e.clientY - y) * PER_PX, -80, 100), gamma: clamp(o0.gamma + (e.clientX - x) * PER_PX, -85, 85) };
-      setO(pose.current);
+      const f = from.current;
+      turn.current = { pitch: f.pitch - (e.clientY - f.y) * PER_PX, roll: f.roll + (e.clientX - f.x) * PER_PX };
+      setO(pose(turn.current.pitch, turn.current.roll));
     },
     onPointerUp() {
       from.current = null;
