@@ -4,7 +4,8 @@
 // you pick is drawn big, with the callouts. The buttons ask QNX to buzz it, write on it, flip its torch or beep it,
 // and QNX does the write. Says "live" only while QNX and the phone really are.
 import { useEffect, useState, type ReactNode } from "react";
-import { QUIET_MS, useWatcher } from "./useWatcher.ts";
+import { QUIET_MS, useWatcher, type Live } from "./useWatcher.ts";
+import { useDemo } from "./useDemo.ts";
 import { Nav } from "./Site.tsx";
 import { JoinQR } from "./JoinQR.tsx";
 import { PhoneDrawing } from "./PhoneDrawing.tsx";
@@ -38,24 +39,34 @@ function Value({ name, value, file, side, on, idle, tick, children }: {
 
 export function Play() {
   const { state, ask, drop } = useWatcher(location.hash.slice(1).toUpperCase() || undefined); // #TAG: from the landing page
+  const url = "url" in state ? state.url : undefined;
+  const demo = useDemo(url);
   const now = useNow();
-  const phones = state.stage === "live" ? state.phones : [];
-  const [pick, setPick] = useState<string>();
-  const live = phones.find((p) => p.phone === pick) ?? phones[0]; // a friend joining never takes your callouts
+  const all = state.stage === "live" ? state.phones : [];
+  const real = all.filter((p) => p.phone !== demo.id);
+  const demoLive = all.find((p) => p.phone === demo.id);
+  const [pick, setPick] = useState<string>(); // a phone's number, or "demo"
+  const picked = real.find((p) => p.phone === pick);
+  // your phone, once it joins, takes over an untouched pick. With no phone on the way (no #tag), the demo is the
+  // usual first view, so it shows while QNX answers too.
+  const isDemo = (!!url || (state.stage === "finding" && !location.hash)) && (pick === "demo" || (!picked && !real.length));
+  const live = isDemo ? demoLive : picked ?? real[0]; // a friend joining never takes your callouts
   const quiet = live ? now - live.seen > QUIET_MS : false;
   const go = (what: Parameters<typeof ask>[1]) => live && ask(live.phone, what);
-  const n = live?.phone ?? "1";
+  const n = live?.phone ?? (isDemo ? "N" : "1");
   const path = (f: string) => `/dev/phone/${n}/${f}`;
   const held = live ? [...live.held].sort() : [];
   const ago = (at: number) => `${Math.round((now - at) / 1000)} s ago`;
   const can = !!live && !quiet;
+  const offline = (p: Live) => now - p.seen > QUIET_MS;
 
-  const stateLine =
-    state.stage === "finding" ? "\u00a0" : // blank until known, so no placeholder words swap out
-    state.stage === "off" ? "our QNX is offline" :
-    state.stage === "waiting" ? "QNX is live, waiting for your phone" :
-    state.stage === "left" ? "your phone left" :
-    quiet ? `phone ${n} is offline` : phones.length > 1 ? `${phones.length} phones on our QNX, showing phone ${n}` : `phone ${n} joined our QNX`;
+  // The status line, above the phone it's about (mock L1 of mocks/play-demo.html).
+  const status: [string, ReactNode, string?] =
+    state.stage === "finding" && !isDemo ? ["", "\u00a0"] : // blank until known, so no placeholder words swap out
+    state.stage === "off" ? ["", "our QNX is offline"] :
+    isDemo ? (live && !quiet ? ["live", `the demo phone is phone ${n} on our QNX. drag it to tilt, click a to d`] : ["", "demo phone: drag it to tilt, click a to d", "it joins our QNX the moment you touch it, like a real phone"]) :
+    !live ? ["", "QNX is live, waiting for your phone"] :
+    quiet ? ["", `phone ${n} is offline: its screen locked, its page closed or it lost signal`] : ["live", `phone ${n}, connected to our QNX`];
 
   return (
     <div className="play-page">
@@ -64,31 +75,36 @@ export function Play() {
         <div className="bar">
           <h1 id="play">playground</h1>
           <p>Your own phone, live on our QNX. Tip it and tap a to d to watch QNX read it, and press a button here to have QNX write back.</p>
-          <span className={live && !quiet ? "state live" : state.stage === "waiting" ? "state live" : "state"} aria-live="polite">
-            <i aria-hidden="true" />{stateLine}
-          </span>
         </div>
 
-        {state.stage === "finding" && location.hash && ( // coming from the landing page with a phone: hold the strip's place
+        {state.stage === "finding" && ( // hold the strip's place while QNX answers, so nothing moves
           <div className="strip" aria-hidden="true">
             <span className="thumb wait"><span className="mini"><Phone3D><PhoneDrawing tilt="0 0" /></Phone3D></span><span className="tag">phone</span></span>
           </div>
         )}
-        {state.stage === "live" && (
+        {url && (
           <div className="strip" aria-label="phones on this code">
-            {[...phones].sort((a, b) => +a.phone - +b.phone).map((p) => (
-              <button key={p.phone} className={now - p.seen > QUIET_MS ? "thumb offline" : "thumb"} aria-pressed={p === live} onClick={() => setPick(p.phone)}>
+            {[...real].sort((a, b) => +a.phone - +b.phone).map((p) => (
+              <button key={p.phone} className={offline(p) ? "thumb offline" : "thumb"} aria-pressed={!isDemo && p === live} onClick={() => setPick(p.phone)}>
                 <span className="mini" aria-hidden="true">
                   <Phone3D o={p.o} torch={p.torch}>
                     <PhoneDrawing phone={p.phone} pressed={[...p.held].sort()[0]} screen={p.screen} tilt={p.tilt ?? "0 0"} torch={p.torch} />
                   </Phone3D>
                 </span>
-                <span className="tag">phone {p.phone}{now - p.seen > QUIET_MS ? ", offline" : ""}</span>
+                <span className="tag">phone {p.phone}{offline(p) ? ", offline" : ""}</span>
               </button>
             ))}
-            <a className="add" href={state.url}>
-              <JoinQR url={state.url} />
-              <span>scan with a friend's phone to add {phones.length === 1 ? "a second" : "another"} board</span>
+            <button className="thumb" aria-pressed={isDemo} onClick={() => setPick("demo")}>
+              <span className="mini" aria-hidden="true">
+                <Phone3D o={demo.o} torch={!!demoLive?.torch}>
+                  <PhoneDrawing name="demo" live={!!demo.id} pressed={demo.down?.toLowerCase()} screen={demoLive?.screen ?? []} tilt={`${demo.o.beta.toFixed(0)} ${demo.o.gamma.toFixed(0)}`} torch={!!demoLive?.torch} />
+                </Phone3D>
+              </span>
+              <span className="tag">demo</span>
+            </button>
+            <a className="add" href={url}>
+              <JoinQR url={url} />
+              <span>{real.length ? `scan with a friend's phone to add ${real.length === 1 ? "a second" : "another"} board` : "scan with your phone to add it as a board"}</span>
             </a>
           </div>
         )}
@@ -107,9 +123,19 @@ export function Play() {
           </div>
 
           <div className="play-centre">
-            {live ? (
+            <p className={status[0] ? "phone-state live" : "phone-state"} aria-live="polite">
+              {status[0] && <i aria-hidden="true" />}{status[1]}{status[2] && <small>{status[2]}</small>}
+            </p>
+            {isDemo ? (
+              <div className="carry demo" {...demo.drag}>
+                <Phone3D o={demo.o} torch={!!demoLive?.torch}>
+                  <PhoneDrawing name={demo.id ? `demo, phone ${demo.id}` : "demo"} live={!!demo.id} onKey={demo.key} pressed={demo.down?.toLowerCase()} screen={demoLive?.screen ?? []}
+                    tilt={`${demo.o.beta.toFixed(0)} ${demo.o.gamma.toFixed(0)}`} torch={!!demoLive?.torch} />
+                </Phone3D>
+                {demo.id && <button className="drop" onPointerDown={(e) => e.stopPropagation()} onClick={demo.leave}>disconnect the demo phone</button>}
+              </div>
+            ) : live ? (
               <div key={`${live.phone}-${live.shake}`} className={`carry${live.shake ? " shake" : ""}${quiet ? " offline" : ""}`}>
-                {quiet && <p className="offline-tag" role="status">phone {live.phone} is offline: its screen locked, its page closed or it lost signal. QNX reads it as gone until it's back.</p>}
                 <Phone3D o={live.o} torch={live.torch && !quiet}>
                   <PhoneDrawing phone={live.phone} pressed={quiet ? "" : held[0]} screen={live.screen} tilt={live.tilt ?? "0 0"} torch={live.torch} />
                 </Phone3D>
@@ -117,16 +143,9 @@ export function Play() {
               </div>
             ) : state.stage === "finding" && location.hash ? (
               <div className="carry handover" aria-label="connecting to your phone"><PhoneDrawing screen={["connected to QNX"]} tilt="0 0" /></div>
-            ) : state.stage === "waiting" || state.stage === "left" ? (
-              <a className="play-qr" href={state.url}>
-                <JoinQR url={state.url} />
-                <span>{state.stage === "left" ? "Scan it again to bring your phone back." : "Scan this with your phone's camera and tap join. Your phone shows up here, and only here."}</span>
-              </a>
-            ) : (
-              <p className="play-off">
-                {state.stage === "finding" ? null : <>Our QNX is offline, so there's nothing to join. This page tries again every few seconds, or you can <a href="/#setup">set up BYOD on your own QNX</a>.</>}
-              </p>
-            )}
+            ) : state.stage === "off" ? (
+              <p className="play-off">Our QNX is offline, so there's nothing to join. This page tries again every few seconds, or you can <a href="/#setup">set up BYOD on your own QNX</a>.</p>
+            ) : null}
           </div>
 
           <div className="side">

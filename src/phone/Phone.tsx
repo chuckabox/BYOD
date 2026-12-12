@@ -12,7 +12,7 @@ const canVibrate = typeof navigator !== "undefined" && "vibrate" in navigator;
 
 // A square wave, like the piezo buzzer on a real board. A phone that can't vibrate (an iPhone) plays a low one for
 // the buzz instead.
-function beep(audio: AudioContext, ms: number, hz = 150) {
+export function beep(audio: AudioContext, ms: number, hz = 150) {
   const tone = audio.createOscillator();
   const gain = audio.createGain();
   tone.type = "square";

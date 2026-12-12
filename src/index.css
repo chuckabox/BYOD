@@ -222,8 +222,6 @@ body:has(.pp.lit) { background: #fff; }
 .go:disabled { opacity: 0.55; cursor: not-allowed; }
 .play-centre { display: grid; place-items: center; min-height: clamp(24rem, 14rem + 22vw, 42rem); }
 .play-centre > div { width: 100%; }
-.play-qr { display: grid; gap: 1rem; justify-items: center; text-align: center; text-decoration: none; width: min(100%, 22rem); }
-.play-qr .qr { width: 100%; box-shadow: 0 2px 3px rgba(0,0,0,.12), 0 24px 40px rgba(0,0,0,.14); }
 .play-off { max-width: 26ch; text-align: center; }
 
 /* the 3D phone: the drawing on the front, a back, and slabs for the edge */
@@ -305,7 +303,6 @@ body:has(.joined-pop[open]) .drawn { view-transition-name: none; }
 /* a phone that's gone quiet: dimmed, and said plainly (opacity here, above the 3D, so the phone keeps its shape) */
 .carry { position: relative; }
 .carry.offline > .p3 { opacity: 0.35; transition: opacity 200ms ease; }
-.offline-tag { position: absolute; z-index: 1; inset: 50% 0 auto; translate: 0 -50%; margin: 0 auto; width: fit-content; max-width: min(24rem, 90%); background: var(--ink); color: var(--sheet); border-radius: 10px; padding: 0.8rem 1rem; font-weight: 600; line-height: 1.35; text-align: center; }
 .thumb.offline .mini { opacity: 0.35; }
 .thumb.wait { visibility: hidden; }
 
@@ -317,3 +314,12 @@ body:has(.joined-pop[open]) .drawn { view-transition-name: none; }
 @media (hover: hover) and (pointer: fine) { .drop:hover, .pp-leave:hover { background: var(--ink); color: var(--sheet); } }
 .pp-foot { align-items: center; }
 @media (prefers-reduced-motion: reduce) { .drop, .pp-leave { transition: none; } }
+
+/* The status line sits above the phone it's about (mock L1 of mocks/play-demo.html). */
+.play-centre { align-content: center; }
+.phone-state { font-weight: 700; font-size: 1.15em; margin: 0 0 1.2rem; text-align: center; text-wrap: balance; max-width: 30ch; min-height: 1.45em; }
+.phone-state i { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--signal); margin-right: 0.5em; }
+.phone-state small { display: block; font-weight: 500; font-size: 0.8em; color: var(--soft); margin-top: 0.2rem; }
+/* The demo phone: drag it to tilt it. */
+.carry.demo { cursor: grab; touch-action: none; user-select: none; }
+.carry.demo:active { cursor: grabbing; }
