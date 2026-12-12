@@ -8,5 +8,5 @@ set CC=qcc -Vgcc_ntox86_64 -Wall -O2
 %CC% -o out\hello hello.c || exit /b 1
 %CC% -o out\wstest wstest.c ws.c -lssl -lcrypto -lsocket || exit /b 1
 %CC% -o out\byodd byodd.c ws.c qrcodegen.c -lssl -lcrypto -lsocket || exit /b 1
-for %%p in (blink button tilt_alarm buzzer) do %CC% -o out\%%p examples\%%p.c || exit /b 1
+for %%p in (blink button tilt_alarm buzzer watch) do %CC% -o out\%%p examples\%%p.c || exit /b 1
 echo built qnx\out\hello qnx\out\wstest qnx\out\byodd and the Hardware 101 programs

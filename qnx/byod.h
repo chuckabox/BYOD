@@ -4,10 +4,10 @@
 //
 // Every call returns -1 on failure with errno set. A phone that locked, lost signal or left fails with EHOSTDOWN:
 // its last numbers are never handed back as if they were fresh (BYOD's honesty rule). byod_wait() sleeps until it's
-// back.
+// back: byodd wakes it (select() on the phone's status file), so it never polls.
 //
 //   int byod_live(int phone);                                       1 live, 0 gone
-//   int byod_wait(int phone);                                       returns once the phone is live
+//   int byod_wait(int phone);                                       returns once the phone is live (it must have joined once)
 //   int byod_tilt(int phone, double *beta, double *gamma);          degrees: tip forward and back, side to side
 //   int byod_motion(int phone, double *ax, double *ay, double *az); m/s^2, gravity included
 //   int byod_buttons(int phone);                                    bit 0 is a ... bit 3 is d (BYOD_A to BYOD_D)
@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+#include <sys/select.h>
 
 enum { BYOD_A = 1, BYOD_B = 2, BYOD_C = 4, BYOD_D = 8 };
 
@@ -60,11 +61,26 @@ static inline int byod_live(int phone) {
     return strncmp(line, "live", 4) == 0;
 }
 
-// ponytail: polls status every 0.2 s; piece 10 lets a read block until the phone is back.
+// Reads status, and while it says gone, sleeps in select() until byodd says it changed. Returns 0 once live.
 static inline int byod_wait(int phone) {
-    int live;
-    while ((live = byod_live(phone)) == 0) usleep(200 * 1000);
-    return live == 1 ? 0 : -1;
+    char path[64], line[16];
+    snprintf(path, sizeof path, "/dev/phone/%d/status", phone);
+    int fd = open(path, O_RDONLY);
+    if (fd == -1) return -1;
+    for (;;) {
+        ssize_t n = lseek(fd, 0, SEEK_SET) == -1 ? -1 : read(fd, line, sizeof line - 1);
+        if (n < 0) break;
+        line[n] = 0;
+        if (!strncmp(line, "live", 4)) { close(fd); return 0; }
+        fd_set ready;
+        FD_ZERO(&ready);
+        FD_SET(fd, &ready);
+        if (select(fd + 1, &ready, NULL, NULL, NULL) == -1) break;
+    }
+    int err = errno;
+    close(fd);
+    errno = err;
+    return -1;
 }
 
 static inline int byod_tilt(int phone, double *beta, double *gamma) {

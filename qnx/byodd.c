@@ -10,6 +10,10 @@
 //   /dev/phone/<n>/torch    write: 1 on, 0 off (a phone with no torch lights its screen instead)
 //   /dev/phone/<n>/sound    write: "hz ms", a tone (20 to 20000 Hz, 1 to 2000 ms)
 // A phone that left, or sent nothing for -t ms, reads as gone (EHOSTDOWN), never as old numbers (CLAUDE.md rule 2).
+// Every phone file works with select() and ionotify(): a program can sleep until something changes instead of
+// polling. status wakes it when the phone goes gone or comes back (within -t ms plus a 100 ms check); tilt and
+// motion on each new sample, buttons on each press or release, and all three when the phone goes gone too (their
+// next read then says EHOSTDOWN). Reads never block, so cat on a gone phone says so at once.
 // The playground (/play) can ask for writes on the phone that joined through it: buzz 300, "hello from QNX" on its
 // screen, the torch flipped, or a 440 Hz beep. byodd does them through the same code as a write to those files.
 //
@@ -43,6 +47,14 @@ struct file {
     iofunc_attr_t attr; // first, so the library's attr pointer is also ours
     enum kind kind;
     struct phone *phone;
+    unsigned changes;          // goes up on every change a reader could want to wake for
+    iofunc_notify_t notify[3]; // the select() and ionotify() requests waiting on this file
+};
+
+// Each open remembers which change it last read, so select() says "ready" only when there's something new for it.
+struct ocb {
+    iofunc_ocb_t ocb; // first, so the library's OCB pointer is also ours
+    unsigned seen;
 };
 
 struct phone {
@@ -52,6 +64,7 @@ struct phone {
     double beta, gamma, ax, ay, az;
     unsigned held, tapped; // bit 0 is a, bit 3 is d
     uint64_t last_ms;
+    int was_fresh; // what readers were last told: live or gone
     struct file status, tilt, motion, buttons, buzz, screen, torch_file, sound;
 };
 
@@ -63,6 +76,14 @@ static struct file pair_file;
 static struct phone phones[MAX_PHONES + 1];
 static char pair_text[4096] = "waiting for the relay\n";
 static unsigned timeout_ms = 1500; // a calibration knob: how long silence means a phone is gone
+
+static iofunc_ocb_t *ocb_calloc(resmgr_context_t *ctp, iofunc_attr_t *attr) {
+    struct ocb *o = calloc(1, sizeof *o);
+    return o ? &o->ocb : NULL;
+}
+static void ocb_free(iofunc_ocb_t *ocb) { free(ocb); }
+static iofunc_funcs_t ocb_funcs = {_IOFUNC_NFUNCS, ocb_calloc, ocb_free};
+static iofunc_mount_t files_mount = {.funcs = &ocb_funcs};
 
 static int to_phone(struct phone *p, enum kind kind, char *data);
 
@@ -109,8 +130,25 @@ static struct phone *phone_of(const char *json) {
 
 static int fresh(const struct phone *p) { return p->live && now_ms() - p->last_ms <= timeout_ms; }
 
+// Something changed in f: wake every select() and ionotify() waiting on it.
+static void changed(struct file *f) {
+    f->changes++;
+    iofunc_notify_trigger(f->notify, 1, IOFUNC_NOTIFY_INPUT);
+}
+
+// Tells readers the moment a phone goes gone or comes back: its status changes, and tilt, motion and buttons wake
+// too, so a program waiting on them learns from its next read (EHOSTDOWN) instead of waiting forever.
+static void check(struct phone *p) {
+    int now = fresh(p);
+    if (now == p->was_fresh) return;
+    p->was_fresh = now;
+    changed(&p->status), changed(&p->tilt), changed(&p->motion), changed(&p->buttons);
+    printf("phone %d is %s\n", p->id, now ? "live" : "gone");
+}
+
 static void attach(struct file *f, enum kind kind, struct phone *p, const char *path, mode_t mode) {
     iofunc_attr_init(&f->attr, S_IFNAM | mode, NULL, NULL);
+    f->attr.mount = &files_mount; // our OCBs, with the change each open last read
     f->kind = kind;
     f->phone = p;
     if (resmgr_attach(dpp, NULL, path, _FTYPE_ANY, 0, &connect_funcs, &io_funcs, &f->attr) == -1)
@@ -179,6 +217,7 @@ static void on_message(const char *m) {
             attach((struct file *)((char *)p + files[i].at), files[i].kind, p, path, files[i].mode);
         }
         printf("phone %d joined\n", n);
+        check(p);
         // Says so on the phone too, from QNX itself, so nobody wonders whether it worked.
         char hello[128];
         snprintf(hello, sizeof hello, "{\"t\":\"screen\",\"phone\":\"%d\",\"text\":\"connected to QNX\\nyou're phone %d\"}", n, n);
@@ -188,10 +227,12 @@ static void on_message(const char *m) {
     } else if (!strcmp(t, "left")) {
         p->live = 0;
         printf("phone %d left\n", p->id);
+        check(p);
     } else if (!strcmp(t, "motion")) {
-        if (!num_field(m, "beta", &p->beta) && !num_field(m, "gamma", &p->gamma)) p->has_tilt = 1;
-        if (!num_field(m, "ax", &p->ax) && !num_field(m, "ay", &p->ay) && !num_field(m, "az", &p->az)) p->has_motion = 1;
+        if (!num_field(m, "beta", &p->beta) && !num_field(m, "gamma", &p->gamma)) p->has_tilt = 1, changed(&p->tilt);
+        if (!num_field(m, "ax", &p->ax) && !num_field(m, "ay", &p->ay) && !num_field(m, "az", &p->az)) p->has_motion = 1, changed(&p->motion);
         p->last_ms = now_ms();
+        check(p);
     } else if (!strcmp(t, "ask")) {
         // The playground asks for one of these writes on the phone that joined through it (the relay checks that).
         char what[8], buzz[] = "300", hello[] = "hello from QNX", flip[] = "0", beep[] = "440 300";
@@ -207,24 +248,33 @@ static void on_message(const char *m) {
             unsigned bit = 1u << (id[0] - 'A');
             if (!strncmp(down, "true", 4)) p->held |= bit, p->tapped |= bit;
             else p->held &= ~bit;
+            changed(&p->buttons);
         }
         p->last_ms = now_ms();
+        check(p);
     } else {
         p->last_ms = now_ms(); // any message from the phone shows it's still there
+        check(p);
     }
     fflush(stdout);
 }
 
-// A dropped network never sends a close, so byodd checks the link itself: a QNX timer sends a pulse into this
-// same dispatch loop every TICK_S, byodd sends the relay a heartbeat, and the relay's answer (or anything else from
+// Every CHECK_MS a QNX timer sends a pulse into this same dispatch loop. Each one checks every phone for silence
+// (check(), so a phone that locks is reported gone within -t ms plus CHECK_MS, with no one having to read it).
+// A dropped network never sends a close, so byodd checks the link itself too: every TICK_S, byodd sends the relay a heartbeat, and the relay's answer (or anything else from
 // it) counts as word from it. Silence for QUIET_S means the link is dead: byodd quits, and run.sh starts a fresh one
 // with a new code. The relay drops a board whose heartbeats stop, so the site stops saying live. (WebSocket pings
 // can't do this job: Render's proxy answers them itself.)
+#define CHECK_MS 100
 #define TICK_S 5
 #define QUIET_S 20
 static uint64_t heard_ms;
 
 static int on_tick(message_context_t *ctp, int code, unsigned flags, void *handle) {
+    static unsigned ticks;
+    for (int i = 1; i <= MAX_PHONES; i++)
+        if (phones[i].id) check(&phones[i]);
+    if (++ticks % (TICK_S * 1000 / CHECK_MS)) return 0;
     if (now_ms() - heard_ms > QUIET_S * 1000) {
         fprintf(stderr, "byodd: no word from the relay for %d s\n", QUIET_S);
         exit(1);
@@ -282,6 +332,7 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, iofunc_ocb_t *ocb) {
         return reply_text(ctp, msg, ocb, text);
     }
     struct phone *p = f->phone;
+    if (ocb->offset == 0) ((struct ocb *)ocb)->seen = f->changes; // this open has now been told the latest
     // Each open gets the sample as it was at its first read, so a slow reader never sees a line change mid-read.
     static char line[64];
     if (f->kind == STATUS) {
@@ -306,6 +357,22 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, iofunc_ocb_t *ocb) {
         return EBADF;
     }
     return reply_text(ctp, msg, ocb, line);
+}
+
+// select() and ionotify(): ready to read when there's a change this open hasn't read yet (pair: always). Writable
+// while the phone is live.
+static int io_notify(resmgr_context_t *ctp, io_notify_t *msg, iofunc_ocb_t *ocb) {
+    struct file *f = (struct file *)ocb->attr;
+    int trig = 0;
+    if (f->kind == PAIR || f->changes != ((struct ocb *)ocb)->seen) trig |= _NOTIFY_COND_INPUT;
+    if (f->phone && fresh(f->phone)) trig |= _NOTIFY_COND_OUTPUT;
+    return iofunc_notify(ctp, msg, f->notify, trig, NULL, NULL);
+}
+
+// A program closing a file it was waiting on: drop its requests, so nothing later wakes a program that's gone.
+static int io_close_ocb(resmgr_context_t *ctp, void *reserved, iofunc_ocb_t *ocb) {
+    iofunc_notify_remove(ctp, ((struct file *)ocb->attr)->notify);
+    return iofunc_close_ocb_default(ctp, reserved, ocb);
 }
 
 // Escapes text for a JSON string value. Returns 0, or -1 if it doesn't fit.
@@ -392,17 +459,20 @@ int main(int argc, char **argv) {
     iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &connect_funcs, _RESMGR_IO_NFUNCS, &io_funcs);
     io_funcs.read = io_read;
     io_funcs.write = io_write;
+    io_funcs.notify = io_notify;
+    io_funcs.close_ocb = io_close_ocb;
     attach(&pair_file, PAIR, NULL, "/dev/phone/pair", 0444);
     if (select_attach(dpp, NULL, ws.fd, SELECT_FLAG_READ | SELECT_FLAG_REARM, on_relay, NULL) == -1) {
         perror("byodd: select_attach");
         return 1;
     }
-    // The link check: a repeating timer whose pulse arrives in this loop like any other message.
+    // The phones' dropout check and the link check: a repeating timer whose pulse arrives in this loop like any
+    // other message.
     struct sigevent ev;
     timer_t tick;
     int code = pulse_attach(dpp, MSG_FLAG_ALLOC_PULSE, 0, on_tick, NULL), coid = message_connect(dpp, MSG_FLAG_SIDE_CHANNEL);
     SIGEV_PULSE_INIT(&ev, coid, SIGEV_PULSE_PRIO_INHERIT, code, 0);
-    struct itimerspec every = {{TICK_S, 0}, {TICK_S, 0}};
+    struct itimerspec every = {{0, CHECK_MS * 1000000L}, {0, CHECK_MS * 1000000L}};
     if (code == -1 || coid == -1 || timer_create(CLOCK_MONOTONIC, &ev, &tick) || timer_settime(tick, 0, &every, NULL)) {
         perror("byodd: the link check's timer");
         return 1;

@@ -33,6 +33,11 @@ QNX against a Pixel phone (12 Dec 2026).
 3. A tilt alarm (`qnx/examples/tilt_alarm.c`): tip the phone past 30 degrees and it buzzes until you level it.
 4. A buzzer (`qnx/examples/buzzer.c`): a scale up and back down on the phone's speaker.
 
+And one for when a phone drops out. `qnx/examples/watch.c` keeps an eye on several phones at once: it asks byodd,
+with QNX's `ionotify()`, to send it a pulse when a phone's status changes, then sleeps until one comes, so it never
+polls. Lock one phone and it says so, and the others carry on. Every phone file works with `select()` and
+`ionotify()` like this, and the C helper's `byod_wait()` uses `select()` the same way.
+
 <details><summary>The same four in the shell</summary>
 
 ```
