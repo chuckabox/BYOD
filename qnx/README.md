@@ -61,3 +61,25 @@ ssh -i %USERPROFILE%\qnx-vm\local\byod_key root@<ip>
 
 The first prints the board's code and phone link, and writes "hello from QNX" on any phone that joins with it. The
 second prints the echo.
+
+## Keep it running (our demo board)
+
+`run.sh` keeps byodd running as the site's demo board, and starts a fresh one (with a new code) whenever it stops.
+byodd stops by itself when the relay drops, or when 20 seconds pass with no answer to its heartbeat: a QNX timer
+sends a pulse into byodd's own message loop every 5 seconds, and each pulse sends the relay a heartbeat. The relay
+drops a board whose heartbeat stops, so the site never says "live" for a QNX that's gone.
+
+```
+scp -i %USERPROFILE%\qnx-vm\local\byod_key qnx\out\byodd qnx\run.sh root@<ip>:/data/byod/
+```
+
+To start it at every boot, add this line to `local\snippets\post_start.custom` before building the image (or to
+`/system/etc/startup/post_startup.sh`, before its `exit 0`, on a running VM):
+
+```
+/data/byod/run.sh &
+```
+
+`/data/byod/restarts.log` says when and why byodd stopped. Checked on 12 Dec: with the VM's internet cut, the site
+went off within 20 seconds and was live again about 10 seconds after the internet came back; after a reset of the
+VM the site had a new code within 20 seconds.
