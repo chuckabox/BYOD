@@ -147,6 +147,7 @@ h2[id] { scroll-margin-top: 2rem; } /* a jump to #setup leaves a little room abo
 .foot a { color: var(--ink); text-underline-offset: 0.2em; }
 .foot .made { color: var(--soft); text-decoration: none; }
 .foot .made:hover { text-decoration: underline; }
+.foot .indep { flex-basis: 100%; color: var(--soft); font-size: 0.85em; }
 
 .blank { min-height: 70vh; margin: 0 var(--pad); display: grid; align-content: center; justify-items: center; gap: 1.6rem; text-align: center; font-size: clamp(1.05rem, 0.9rem + 0.4vw, 1.4rem); }
 .blank h1 { font-weight: 600; letter-spacing: -0.02em; font-size: clamp(2.4rem, 1.4rem + 3.2vw, 5.5rem); line-height: 1; margin: 0; text-wrap: balance; }

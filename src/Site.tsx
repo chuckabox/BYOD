@@ -80,6 +80,7 @@ export function Foot() {
         <a href={`${REPO}/blob/main/CREDITS.md`}>credits</a>
       </nav>
       <a className="made" href="https://qnx.devpost.com/">made for the QNX Global Hackathon 2026</a>
+      <p className="indep">BYOD is an independent project. It isn't made or endorsed by QNX or BlackBerry. QNX is a trademark of BlackBerry Limited.</p>
     </footer>
   );
 }
