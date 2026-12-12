@@ -6,7 +6,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { QUIET_MS, useWatcher, type Live } from "./useWatcher.ts";
 import { useDemo } from "./useDemo.ts";
-import { Nav } from "./Site.tsx";
+import { Foot, Nav } from "./Site.tsx";
 import { JoinQR } from "./JoinQR.tsx";
 import { PhoneDrawing } from "./PhoneDrawing.tsx";
 import { Phone3D } from "./Phone3D.tsx";
@@ -41,6 +41,7 @@ export function Play() {
   const { state, ask, drop } = useWatcher(location.hash.slice(1).toUpperCase() || undefined); // #TAG: from the landing page
   const url = "url" in state ? state.url : undefined;
   const demo = useDemo(url);
+  useEffect(() => { document.title = "BYOD playground: your phone, live on QNX"; }, []);
   const now = useNow();
   const all = state.stage === "live" ? state.phones : [];
   const real = all.filter((p) => p.phone !== demo.id);
@@ -79,7 +80,7 @@ export function Play() {
 
         {state.stage === "finding" && ( // hold the strip's place while QNX answers, so nothing moves
           <div className="strip" aria-hidden="true">
-            <span className="thumb wait"><span className="mini"><Phone3D><PhoneDrawing tilt="0 0" /></Phone3D></span><span className="tag">phone</span></span>
+            <span className="thumb wait"><span className="mini"><Phone3D><PhoneDrawing tilt="0 0" live={false} /></Phone3D></span><span className="tag">phone</span></span>
           </div>
         )}
         {url && (
@@ -88,7 +89,7 @@ export function Play() {
               <button key={p.phone} className={offline(p) ? "thumb offline" : "thumb"} aria-pressed={!isDemo && p === live} onClick={() => setPick(p.phone)}>
                 <span className="mini" aria-hidden="true">
                   <Phone3D o={p.o} torch={p.torch}>
-                    <PhoneDrawing phone={p.phone} pressed={[...p.held].sort()[0]} screen={p.screen} tilt={p.tilt ?? "0 0"} torch={p.torch} />
+                    <PhoneDrawing phone={p.phone} live={!offline(p)} pressed={[...p.held].sort()[0]} screen={p.screen} tilt={p.tilt ?? "0 0"} torch={p.torch} />
                   </Phone3D>
                 </span>
                 <span className="tag">phone {p.phone}{offline(p) ? ", offline" : ""}</span>
@@ -137,7 +138,7 @@ export function Play() {
             ) : live ? (
               <div key={`${live.phone}-${live.shake}`} className={`carry${live.shake ? " shake" : ""}${quiet ? " offline" : ""}`}>
                 <Phone3D o={live.o} torch={live.torch && !quiet}>
-                  <PhoneDrawing phone={live.phone} pressed={quiet ? "" : held[0]} screen={live.screen} tilt={live.tilt ?? "0 0"} torch={live.torch} />
+                  <PhoneDrawing phone={live.phone} live={!quiet} pressed={quiet ? "" : held[0]} screen={live.screen} tilt={live.tilt ?? "0 0"} torch={live.torch} />
                 </Phone3D>
                 <button className="drop" onClick={() => drop(live.phone)}>disconnect phone {live.phone}</button>
               </div>
@@ -168,7 +169,7 @@ export function Play() {
         </div>
         <pre>{"while true; do\n  cat /dev/phone/1/buttons\n  sleep 0.2\ndone"}</pre>
       </section>
-      <footer className="foot"><span>BYOD, MIT licence</span><span>made for the QNX Global Hackathon 2026</span></footer>
+      <Foot />
     </div>
   );
 }

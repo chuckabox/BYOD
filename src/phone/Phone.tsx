@@ -38,6 +38,7 @@ const kind = (): Hello["kind"] =>
 export function Phone({ code, tag }: { code: string; tag?: string }) {
   const [stage, setStage] = useState<Stage>("ready");
   const [phone, setPhone] = useState<string>();
+  useEffect(() => { document.title = phone ? `BYOD: phone ${phone}` : "BYOD: join QNX as a board"; }, [phone]);
   const [text, setText] = useState("");
   const [tilt, setTilt] = useState<{ beta: number; gamma: number }>();
   const [down, setDown] = useState<string[]>([]); // every key a finger is on: several can be held at once

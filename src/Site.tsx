@@ -7,7 +7,8 @@ import { JoinQR } from "./JoinQR.tsx";
 import { JoinedPopup } from "./JoinedPopup.tsx";
 import { tagOf, useWatcher } from "./useWatcher.ts";
 
-const REPO = "https://github.com/chuckabox/QNX-Hackathon";
+const REPO = "https://github.com/chuckabox/QNX-Hackathon"; // the public copy replaces this before submitting (PLAN piece 20)
+const CODELAB = `${REPO}/blob/main/docs/byod-hardware-101.md`;
 // Runs as it is on QNX's shell with today's byodd.
 const ALARM = '\nwhile true; do\n  set -- $(cat /dev/phone/1/tilt)\n  [ "${1%.*}" -gt 30 ] &&\n    echo 300 > /dev/phone/1/buzz\n  sleep 0.2\ndone';
 const LEFT = [
@@ -57,9 +58,41 @@ export function Nav({ here }: { here?: "play" }) {
       <a className="brand" href="/">BYOD</a>
       <a href="/#setup"><span>set it up</span><small>from QNX to your phone</small></a>
       <a href="/play" aria-current={here === "play" ? "page" : undefined}><span>playground</span><small>your phone, live</small></a>
-      <a href={REPO}><span>codelab</span><small>hardware 101</small></a>
+      <a href={CODELAB}><span>codelab</span><small>hardware 101</small></a>
       <a href={REPO}><span>source</span><small>github, MIT</small></a>
     </nav>
+  );
+}
+
+// The footer on every page but the phone's (mock C of mocks/site-finish.html, picked 12 Dec): one row, TE's.
+export function Foot() {
+  return (
+    <footer className="foot">
+      <span>BYOD, MIT licence</span>
+      <nav aria-label="about BYOD">
+        <a href={REPO}>source on GitHub</a>
+        <a href={CODELAB}>the codelab</a>
+        <a href={`${REPO}#where-qnx-shows`}>where QNX shows</a>
+        <a href={`${REPO}/blob/main/CREDITS.md`}>credits</a>
+      </nav>
+      <a className="made" href="https://qnx.devpost.com/">made for the QNX Global Hackathon 2026</a>
+    </footer>
+  );
+}
+
+// Any address that isn't a page (mock C: a datasheet's blank page). The server sends it with a 404.
+export function NotFound() {
+  useEffect(() => { document.title = "BYOD: no such page"; }, []);
+  return (
+    <>
+      <Nav />
+      <main className="blank">
+        <h1>this page intentionally left blank.</h1>
+        <p className="blank-why">(there's no page at this address)</p>
+        <p className="blank-go"><a href="/">back to BYOD</a><a href="/play">open the playground</a></p>
+      </main>
+      <Foot />
+    </>
   );
 }
 
@@ -134,7 +167,7 @@ export function Site() {
             <div className="side">{LEFT.map(([n, w, f]) => <Callout key={f} name={n} what={w} file={f} side="l" on={hero.file === f} />)}</div>
             <div className={hero.tipped ? "drawn tipped" : "drawn"}>
               <div key={hero.buzz} className={hero.buzz ? "shake" : undefined}>
-                <PhoneDrawing pressed={hero.pressed} screen={hero.screen} tilt={hero.tilt} />
+                <PhoneDrawing live={!!status?.live} pressed={hero.pressed} screen={hero.screen} tilt={hero.tilt} /> {/* says live only while our QNX is (rule 4) */}
               </div>
             </div>
             <div className="side">{RIGHT.map(([n, w, f]) => <Callout key={f} name={n} what={w} file={f} side="r" on={hero.file === f} />)}</div>
@@ -150,7 +183,7 @@ export function Site() {
             <p>You need a PC and a phone. QNX, VirtualBox and BYOD are all free.</p>
           </div>
           <ol>
-            <li><b>get QNX 8.0</b><span>Sign up for QNX Everywhere, install QNX SDP 8.0 (QNX's own toolkit) with QNX Software Center, and start a QNX virtual machine. We use VirtualBox, and the steps are in <a href={REPO}>the repo</a>.</span></li>
+            <li><b>get QNX 8.0</b><span>Sign up for QNX Everywhere, install QNX SDP 8.0 (QNX's own toolkit) with QNX Software Center, and start a QNX virtual machine. We use VirtualBox, and <a href={CODELAB}>our codelab</a> goes through every step.</span></li>
             <li><b>start BYOD on it</b><span>Build byodd (BYOD's program for QNX) from the repo, copy it onto QNX and run it. byodd joins this site and gets a code.</span><code>byodd {relay}</code></li>
             <li><b>scan its code</b><span>byodd draws a QR code in the QNX shell. Point your phone's camera at it and tap join. Your phone says it's connected, and QNX lists it.</span><code>cat /dev/phone/pair</code></li>
             <li><b>write a program</b><span>Your phone's parts are files now, so any program can use them. Start below.</span></li>
@@ -183,10 +216,7 @@ export function Site() {
 
       </main>
 
-      <footer className="foot">
-        <span>BYOD, MIT licence</span>
-        <span>made for the QNX Global Hackathon 2026</span>
-      </footer>
+      <Foot />
     </>
   );
 }

@@ -122,7 +122,17 @@ h2[id] { scroll-margin-top: 2rem; } /* a jump to #setup leaves a little room abo
 .first pre i { font-style: normal; color: var(--soft); }
 .first pre em { font-style: normal; font-weight: 600; color: var(--signal-text); }
 
-.foot { margin: 0 var(--pad); padding: 1.8rem 0 3rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; color: var(--soft); font-size: 0.85em; }
+.foot { margin: 4rem var(--pad) 0; padding: 1.4rem 0 2.4rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 1rem 2rem; justify-content: space-between; align-items: baseline; font-size: clamp(1rem, 0.85rem + 0.3vw, 1.2rem); font-weight: 500; }
+.foot nav { display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem; }
+.foot a { color: var(--ink); text-underline-offset: 0.2em; }
+.foot .made { color: var(--soft); text-decoration: none; }
+.foot .made:hover { text-decoration: underline; }
+
+.blank { min-height: 70vh; margin: 0 var(--pad); display: grid; align-content: center; justify-items: center; gap: 1.6rem; text-align: center; font-size: clamp(1.05rem, 0.9rem + 0.4vw, 1.4rem); }
+.blank h1 { font-weight: 600; letter-spacing: -0.02em; font-size: clamp(2.4rem, 1.4rem + 3.2vw, 5.5rem); line-height: 1; margin: 0; text-wrap: balance; }
+.blank .blank-why { color: var(--soft); font-weight: 500; margin: 0; }
+.blank .blank-go { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem 2rem; margin: 0; font-weight: 600; }
+.blank a { color: var(--ink); text-underline-offset: 0.2em; }
 
 @media (max-width: 900px) {
   .anatomy { grid-template-columns: 1fr 1fr; }

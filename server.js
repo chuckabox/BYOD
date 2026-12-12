@@ -15,7 +15,10 @@ const server = createServer(async (req, res) => {
     if (!path.startsWith(DIST)) return res.writeHead(403).end();
     const file = await readFile(path).catch(() => null);
     if (file) return res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream" }).end(file);
-    res.writeHead(200, { "content-type": "text/html" }).end(await readFile(join(DIST, "index.html"))); // single-page app
+    // The single-page app: its pages get the page, and any other address gets the same page with a 404, which shows
+    // the app's "no such page" (the same routes as src/App.tsx).
+    const page = /^\/(index\.html|play\/?|j\/[A-Za-z]{4}(\/[A-Za-z]{6})?\/?)?$/.test(new URL(req.url ?? "/", "http://x").pathname);
+    res.writeHead(page ? 200 : 404, { "content-type": "text/html" }).end(await readFile(join(DIST, "index.html")));
   } catch (e) {
     console.error(e);
     res.writeHead(500).end();
