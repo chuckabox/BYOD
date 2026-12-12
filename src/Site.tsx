@@ -141,6 +141,32 @@ function Real() {
   );
 }
 
+// How BYOD uses QNX, in plain words first (mock D of mocks/qnx-section.html). The grey lines are real output from
+// our QNX (docs/proof.md).
+const USES: [string, string, string?][] = [
+  ["your phone shows up as files", "QNX lets a program act as a device, the way real drivers do. byodd does this for your phone, so reading its tilt is the same as reading any file.", "cat /dev/phone/1/tilt"],
+  ["a locked phone is noticed on time", "A QNX timer has byodd check every phone ten times a second, ahead of ordinary programs. A phone that locks is marked gone, so no program reads old numbers.", "phone 2 is gone"],
+  ["programs wait without wasting the CPU", "A program can sleep until the phone changes, and QNX wakes it the moment it does."],
+  ["only allowed programs can drive a phone", "Switching the torch or the buzzer needs a QNX permission. Anything else that tries is refused.", "Operation not permitted"],
+];
+
+function UsesQnx() {
+  return (
+    <section className="uses" aria-labelledby="uses">
+      <h2 id="uses">how BYOD uses <b>QNX</b></h2>
+      <p className="lead">BYOD runs on QNX 8.0. Everything on QNX's side is one small program of ours, byodd, and these are the QNX features it's built on.</p>
+      <dl>
+        {USES.map(([what, how, proof]) => (
+          <div key={what}>
+            <dt>{what}</dt>
+            <dd>{how}{proof && <code>{proof}</code>}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 export function Site() {
   const status = useStatus();
   useEffect(() => { // the browser looks for #setup before React draws it, so go there once the fonts are in
@@ -212,6 +238,7 @@ export function Site() {
         {join}
         <Real />
         {why}
+        <UsesQnx />
 
         <section className="setup" aria-labelledby="setup">
           <div>
