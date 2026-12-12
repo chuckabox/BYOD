@@ -1,16 +1,16 @@
 // theremin: tip the phone and it plays a tune, low notes lying back, high notes tipped forward. QNX reads the tilt
-// and picks a note from one scale (A minor pentatonic, so any order sounds fine), about three a second, each held
-// until the next. The playground runs it from "tilt to play a tune".
+// and picks a note from one scale (A minor pentatonic, so any order sounds fine), about two a second, each held
+// until the next. The playground runs it from "slide whistle".
 //   theremin [phone]
 // The same in the shell (a slide, not a scale):
-//   while true; do set -- $(cat /dev/phone/1/tilt); echo $(( 300 + ${1%.*} * 4 )) 330 > /dev/phone/1/sound; sleep 0.35; done
+//   while true; do set -- $(cat /dev/phone/1/tilt); echo $(( 300 + ${1%.*} * 4 )) 530 > /dev/phone/1/sound; sleep 0.55; done
 #include "../byod.h"
 #include <math.h>
 #include <stdlib.h>
 
 static const int STEPS[] = {0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24}; // semitones above A3: two octaves of the scale
 #define NOTES (int)(sizeof STEPS / sizeof STEPS[0])
-#define GAP_MS 350 // a calibration knob: how fast the tune goes
+#define GAP_MS 550 // a calibration knob: how fast the tune goes (faster felt like an alarm)
 
 int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IOLBF, 0); // a line at a time, even into a log or a pipe

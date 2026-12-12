@@ -31,15 +31,9 @@ const PROGS: [Prog, string, string, string][] = [
   ["button", "tally counter", "stop counting", "counts each tap of a to d on the phone's screen"],
   ["keys", "pocket piano", "close the piano", "a to d each play their own note"],
   ["answer", "magic ball", "put the ball away", "ask a yes or no question, then shake the phone"],
-  ["theremin", "theremin", "stop the theremin", "tip it forward for higher notes, back for lower"],
+  ["theremin", "slide whistle", "stop the whistle", "tip it forward for higher notes, back for lower"],
   ["buzzer", "do re mi", "stop the scale", "a scale on the speaker, then one buzz"],
 ];
-
-// A button's code line, or "sent to QNX" from the press until QNX's write comes back. Both share one cell, so the
-// button never changes size. Only the sending is shown early: the value beside it still waits for QNX.
-function Sent({ on, children }: { on: boolean; children: ReactNode }) {
-  return <code className={on ? "sendable sent" : "sendable"}><span>{children}</span><span>sent to QNX</span></code>;
-}
 
 // Words you type, written to the phone's screen by QNX.
 function Say({ path, can, sent, send }: { path: string; can: boolean; sent: boolean; send: (text: string) => void }) {
@@ -47,7 +41,7 @@ function Say({ path, can, sent, send }: { path: string; can: boolean; sent: bool
   return (
     <form className="msg" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { send(text); setText(""); } }}>
       <input value={text} onChange={(e) => setText(e.target.value)} maxLength={256} placeholder="type a message for the screen" aria-label={`a message QNX writes to ${path}`} disabled={!can} />
-      <button className={sent ? "sendable sent" : "sendable"} disabled={!can || (!text.trim() && !sent)}><span>write it</span><span>sent</span></button>
+      <button className={sent ? "held" : undefined} disabled={!can || (!text.trim() && !sent)}>write it</button>
     </form>
   );
 }
@@ -96,7 +90,7 @@ export function Play() {
   const isDemo = (!!url || (state.stage === "finding" && !location.hash)) && (pick === "demo" || (!picked && !real.length));
   const live = isDemo ? demoLive : picked ?? real[0]; // a friend joining never takes your callouts
   const quiet = live ? now - live.seen > QUIET_MS : false;
-  const [sent, setSent] = useState<string>(); // what was just asked of QNX, until its answer shows
+  const [sent, setSent] = useState<string>(); // what was just asked of QNX: its button stays pressed until the answer shows
   const go = (what: Parameters<typeof ask>[1], text?: string) => { if (live) { ask(live.phone, what, text); setSent(what); } };
   useEffect(() => setSent(undefined), [live?.buzz?.at, live?.torch, live?.sound?.at, live?.screen.join("\n"), live?.running, live?.phone]);
   useEffect(() => { if (!sent) return; const t = setTimeout(() => setSent(undefined), 3000); return () => clearTimeout(t); }, [sent]);
@@ -159,13 +153,13 @@ export function Play() {
         <div className="anatomy">
           <div className="side">
             <Value name="screen" side="l" file={path("screen")}> {/* no value: the drawn phone shows its screen right beside this */}
-              <button className="go" disabled={!can} onClick={() => go("hello")}>say hello from QNX<Sent on={sent === "hello"}>echo hello from QNX &gt; {path("screen")}</Sent></button>
+              <button className={sent === "hello" ? "go held" : "go"} disabled={!can} onClick={() => go("hello")}>say hello from QNX<code>echo hello from QNX &gt; {path("screen")}</code></button>
             </Value>
             <Value name="buttons" side="l" file={path("buttons")} on={!quiet && held.length > 0} idle={!live || quiet} tick={held.join("")}
               value={live ? (held.length ? `${held.join(" ")} down` : "none down") : "nothing yet"} />
             <Value name="buzzer" side="l" file={path("buzz")} idle={!live?.buzz || quiet} tick={String(live?.buzz?.at ?? "")}
               value={live?.buzz ? `${live.buzz.ms} ms, ${ago(live.buzz.at)}` : "not buzzed yet"}>
-              <button className="go" disabled={!can} onClick={() => go("buzz")}>buzz it from QNX<Sent on={sent === "buzz"}>echo {BUZZ_MS} &gt; {path("buzz")}</Sent></button>
+              <button className={sent === "buzz" ? "go held" : "go"} disabled={!can} onClick={() => go("buzz")}>buzz it from QNX<code>echo {BUZZ_MS} &gt; {path("buzz")}</code></button>
             </Value>
           </div>
 
@@ -199,11 +193,11 @@ export function Play() {
           <div className="side">
             <Value name="tilt" side="r" file={path("tilt")} on={!!live?.tilt && !quiet} idle={!live?.tilt || quiet} value={live?.tilt ?? "nothing yet"} />
             <Value name="torch" side="r" file={path("torch")} on={!!live?.torch && !quiet} idle={!live?.torch || quiet} tick={String(live?.torch)} value={live?.torch ? "on" : "off"}>
-              <button className="go" disabled={!can} onClick={() => go("torch")}>{live?.torch ? "switch it off" : "switch it on"} from QNX<Sent on={sent === "torch"}>echo {live?.torch ? 0 : 1} &gt; {path("torch")}</Sent></button>
+              <button className={sent === "torch" ? "go held" : "go"} disabled={!can} onClick={() => go("torch")}>{live?.torch ? "switch it off" : "switch it on"} from QNX<code>echo {live?.torch ? 0 : 1} &gt; {path("torch")}</code></button>
             </Value>
             <Value name="speaker" side="r" file={path("sound")} idle={!live?.sound || quiet} tick={String(live?.sound?.at ?? "")}
               value={live?.sound ? `${live.sound.hz} Hz, ${ago(live.sound.at)}` : "no tone yet"}>
-              <button className="go" disabled={!can} onClick={() => go("beep")}>beep it from QNX<Sent on={sent === "beep"}>echo 440 300 &gt; {path("sound")}</Sent></button>
+              <button className={sent === "beep" ? "go held" : "go"} disabled={!can} onClick={() => go("beep")}>beep it from QNX<code>echo 440 300 &gt; {path("sound")}</code></button>
             </Value>
           </div>
         </div>
@@ -217,10 +211,10 @@ export function Play() {
             {PROGS.map(([prog, label, stop, does]) => {
               const on = live?.running === prog;
               return (
-                <button key={prog} className={on ? "k on" : "k"} aria-pressed={on} disabled={!can} onClick={() => go(prog)}>
+                <button key={prog} className={`k${on ? " on" : ""}${sent === prog ? " held" : ""}`} aria-pressed={on} disabled={!can} onClick={() => go(prog)}>
                   <b><span>{label}</span><span>{stop}</span></b>{/* both in one cell: the key never changes size */}
                   <span>{does}</span>
-                  <Sent on={sent === prog}>./{prog} {n}</Sent>
+                  <code>./{prog} {n}</code>
                 </button>
               );
             })}
