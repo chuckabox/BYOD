@@ -23,7 +23,6 @@ export function PhoneDrawing({ pressed = "", screen = SAMPLE, tilt = "12 -4", to
       <rect x="395" y="190" width="6" height="70" rx="3" fill="#2a2b2f" />
       <rect x="395" y="290" width="6" height="120" rx="3" fill="#2a2b2f" />
       <rect x="2" y="2" width="394" height="816" rx="64" fill="url(#pd-body)" />
-      <rect x="2.5" y="2.5" width="393" height="815" rx="63.5" fill="none" stroke="#55575d" strokeWidth="1.5" />
       <rect x="16" y="16" width="366" height="788" rx="50" fill="#d5d7d8" />
       <circle cx="199" cy="44" r="9" fill="#050506" />
       <text x="42" y="104" fontFamily={F} fontWeight="700" fontSize="24" fill="#161718">BYOD</text>

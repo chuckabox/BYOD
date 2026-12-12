@@ -239,7 +239,7 @@ body:has(.pp.lit) { background: #fff; }
 .p3-view { transform: rotateX(-18deg); transform-style: preserve-3d; }
 .p3-body { position: relative; aspect-ratio: 400 / 820; transform-style: preserve-3d; transition: transform 90ms linear; }
 .p3-face, .p3-back { position: absolute; inset: 0; border-radius: 16% / 7.8%; backface-visibility: hidden; }
-.p3-face { transform: translateZ(calc(var(--thick) / 2)); background: #2a2b2f; } /* fills the 2px between the drawing and the rim, or the ground shows through as a white line */
+.p3-face { transform: translateZ(calc(var(--thick) / 2)); background: linear-gradient(90deg, #3a3c41, #202125 8%, #1b1c1f 92%, #36383c); } /* the drawing's body colours, filling the 2px between it and the rim so no line shows there */
 .p3-face svg { display: block; width: 100%; height: 100%; }
 .p3-back { transform: rotateY(180deg) translateZ(calc(var(--thick) / 2)); background: linear-gradient(100deg, #34363b, #1e1f22 40%, #2b2d31); box-shadow: inset 0 0 0 1.5px #55575d; }
 .p3-back i { position: absolute; top: 4%; left: 8%; width: 30%; aspect-ratio: 1; border-radius: 22%; background: #17181a; box-shadow: inset 0 0 0 2px #3c3e43; }
