@@ -23,7 +23,7 @@ export function orientationMatrix({ alpha, beta, gamma }: Orientation) {
   return `matrix3d(${[0, 1, 2].flatMap((c) => [M[0][c], M[1][c], M[2][c], 0]).map((v) => v.toFixed(4)).join(",")},0,0,0,1)`;
 }
 
-const ARC = 8; // strips per rounded corner: enough that the curve reads as round at the playground's size
+const ARC = 24; // strips per rounded corner: enough that the curve reads as round even close up (8 showed flat facets)
 
 // The rim: thin strips standing on the phone's outline (a rectangle w x h with round corners of radius r), each
 // turned to face outwards, so the edge is one closed band at any angle. Shaded by which way it faces, lit from the
