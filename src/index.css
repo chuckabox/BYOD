@@ -235,16 +235,26 @@ body:has(.pp.lit) { background: #fff; }
 .val.idle { color: var(--soft); font-weight: 400; }
 .callout .go { margin-top: 0.6rem; font-size: 0.85em; justify-self: end; }
 .callout.r .go { justify-self: start; }
-.callout .go + .go, .callout .go + .say, .callout .say + .go { margin-top: 0.5rem; }
-.go.running { background: var(--signal); } .go.running code { color: var(--ink); } /* a codelab program running on QNX */
-.go .lab { display: grid; } .go .lab > span { grid-area: 1 / 1; } /* both labels in one spot: the width never changes */
-.go:not(.running) .lab > span + span, .go.running .lab > span:first-child { visibility: hidden; }
-.say { display: grid; gap: 0.5rem; justify-items: end; margin-top: 0.5rem; font-size: 0.85em; }
-.callout.r .say { justify-items: start; }
-.say input { font: inherit; font-weight: 600; color: var(--ink); background: var(--sheet); border: 0; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--line); padding: 0.6em 0.9em; width: min(20rem, 100%); }
-.say input::placeholder { color: var(--stale); }
-.say input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.say .go { font-size: 1em; }
+/* the codelab's programs, under the phone: the same two columns as .next below, so both line up */
+.progs { padding-top: clamp(3rem, 2rem + 3vw, 5.5rem); display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 3rem; align-items: start; }
+.progs h2 { font-weight: 600; font-size: clamp(1.6rem, 1rem + 1.6vw, 3rem); letter-spacing: -0.02em; line-height: 1.05; text-wrap: balance; }
+.progs h2 + p { max-width: 40ch; margin-top: 0.6rem; }
+.msg { display: flex; gap: 0.6rem; margin-top: 1.4rem; max-width: 26rem; }
+.msg input { flex: 1; min-width: 0; font: inherit; font-weight: 600; color: var(--ink); background: var(--sheet); border: 0; border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--line); padding: 0.7em 0.9em; }
+.msg input::placeholder { color: var(--stale); }
+.msg input:focus-visible, .msg button:focus-visible, .keys .k:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.msg button { font: inherit; font-weight: 700; border: 0; border-radius: 12px; padding: 0.7em 1.1em; background: var(--ink); color: var(--ground); cursor: pointer; }
+.msg button:disabled { opacity: 0.4; cursor: default; }
+.keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.9rem; }
+.keys .k { display: grid; grid-template-rows: auto 1fr auto; gap: 0.35rem; text-align: left; font: inherit; color: var(--ink); border: 0; border-radius: 18px; padding: 1.1rem 1.2rem 1rem; background: var(--key); min-height: 7.5rem; cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 10px 18px rgba(0,0,0,.08); transition: transform 120ms ease-out, background-color 150ms ease; }
+.keys .k:active:not(:disabled) { transform: scale(0.96); }
+.keys .k:disabled { opacity: 0.5; cursor: default; }
+.keys .k b { display: grid; font-size: 1.1em; } .keys .k b > span { grid-area: 1 / 1; }
+.keys .k:not(.on) b > span + span, .keys .k.on b > span:first-child { visibility: hidden; }
+.keys .k > span { color: var(--soft); font-size: 0.92em; line-height: 1.35; }
+.keys .k code { color: var(--soft); font-size: 0.8em; }
+.keys .k.on { background: var(--signal); } .keys .k.on > span, .keys .k.on code { color: var(--ink); }
 .go { font: inherit; font-weight: 700; border: 0; border-radius: 18px; padding: 0.7em 1.1em; background: var(--key); color: var(--ink); text-align: left; cursor: pointer;
   box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 10px 18px rgba(0,0,0,.08); transition: transform 120ms ease-out, box-shadow 120ms ease-out; }
 .go { display: inline-block; text-decoration: none; }
@@ -308,10 +318,11 @@ body:has(.pp.lit) { background: #fff; }
 @media (max-width: 900px) {
   .play-centre { grid-column: 1 / -1; grid-row: 1; min-height: 0; margin-bottom: 2.5rem; }
   .play-centre > div { width: min(18rem, 70vw); }
-  .callout .go, .callout.r .go { justify-self: start; } .say { justify-items: start; }
-  .next { grid-template-columns: 1fr; }
+  .callout .go, .callout.r .go { justify-self: start; }
+  .next, .progs { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { .p3-body, .go, .p3-back b, .p3-back s { transition: none; } }
+@media (min-width: 901px) and (max-width: 1279px), (max-width: 560px) { .keys { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* three keys a row only where each gets room */
+@media (prefers-reduced-motion: reduce) { .p3-body, .go, .keys .k, .p3-back b, .p3-back s { transition: none; } }
 
 /* several phones on one code: every phone small and moving, the picked one big */
 .strip { display: flex; flex-wrap: wrap; gap: 1rem 0.4rem; align-items: end; margin-top: 1.4rem; }
