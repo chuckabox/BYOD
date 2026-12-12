@@ -127,6 +127,20 @@ assert.deepEqual(await demo.next(), { t: "ask", phone: "2", what: "torch" });
 demo.json({ t: "torch", phone: "2", on: true });
 assert.deepEqual(await mine.next(), { t: "torch", phone: "2", on: true });
 assert.deepEqual(await w.next(), { t: "torch", phone: "2", on: true });
+// The playground can start one of the codelab's programs on QNX, and type on its phone's screen (cleaned, cut to the
+// screen's lines). byodd's word on which program runs goes to that playground, never to the phone.
+await new Promise((r) => setTimeout(r, 260)); // the 250 ms gap between asks
+w.json({ t: "ask", phone: "2", what: "blink" });
+assert.deepEqual(await demo.next(), { t: "ask", phone: "2", what: "blink" });
+demo.json({ t: "running", phone: "2", prog: "blink" });
+assert.deepEqual(await w.next(), { t: "running", phone: "2", prog: "blink" });
+await nothingFor(mine, 100);
+await new Promise((r) => setTimeout(r, 260));
+w.json({ t: "ask", phone: "2", what: "say", text: 'hi "you"\u0007' + "x".repeat(40) });
+assert.deepEqual(await demo.next(), { t: "ask", phone: "2", what: "say", text: "hi 'you' " + "x".repeat(23) + "\n" + "x".repeat(17) });
+await new Promise((r) => setTimeout(r, 260));
+w.json({ t: "ask", phone: "2", what: "rm" });
+await nothingFor(demo);
 // The landing page hands its tag to /play: the page closes, a new watcher takes the tag and the same phone.
 demo.json({ t: "screen", phone: "2", text: "hello from QNX" });
 await mine.next(); await w.next();

@@ -7,6 +7,8 @@
 cd /data/byod || exit 1
 relay=${1:-wss://byod-va9q.onrender.com}
 while true; do
+    # The playground's programs stop with byodd; this catches any left by a byodd killed outright.
+    slay -f -Q blink button tilt_alarm buzzer keys theremin > /dev/null 2>&1
     ./byodd -p -k code "$relay" > byodd.log 2>&1
     echo "$(date) byodd stopped: $(tail -1 byodd.log)" >> restarts.log
     sleep 5

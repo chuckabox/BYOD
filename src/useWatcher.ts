@@ -2,7 +2,7 @@
 // everything about the phones that joined through it (any number: a friend can scan the same code and add theirs).
 // Used by /play and by the landing page's QR, which hands its tag to /play so the same phones carry on there.
 import { useEffect, useRef, useState } from "react";
-import type { Ask, Drop, ToWatcher } from "./protocol.ts";
+import type { Ask, Drop, Prog, ToWatcher } from "./protocol.ts";
 import type { Orientation } from "./Phone3D.tsx";
 
 export const QUIET_MS = 2000; // no word from a phone for this long: say so, never show its old numbers as current
@@ -17,13 +17,14 @@ export type Live = {
   sound?: { hz: number; ms: number; at: number };
   seen: number;
   shake: number;
+  running: Prog | ""; // the codelab program QNX runs for it now
 };
 export type State =
   | { stage: "finding" | "off" }
   | { stage: "waiting" | "left"; url: string }
   | { stage: "live"; url: string; phones: Live[] }; // in the order they joined
 
-const fresh = (phone: string): Live => ({ phone, held: new Set(), screen: [], torch: false, seen: Date.now(), shake: 0 });
+const fresh = (phone: string): Live => ({ phone, held: new Set(), screen: [], torch: false, seen: Date.now(), shake: 0, running: "" });
 
 // tag: carry on with a tag from the landing page (/play#TAG); the relay keeps one for a minute after its page closes.
 export function useWatcher(tag?: string) {
@@ -77,6 +78,8 @@ export function useWatcher(tag?: string) {
             live.torch = m.on;
           } else if (m.t === "sound") {
             live.sound = { hz: m.hz, ms: m.ms, at: Date.now() };
+          } else if (m.t === "running") {
+            live.running = m.prog;
           }
           return { stage: "live", url, phones: phones.map((p, i) => (i === at ? live : p)) };
         });
@@ -91,8 +94,8 @@ export function useWatcher(tag?: string) {
     return () => { done = true; clearTimeout(retry); ws.current?.close(); };
   }, []);
 
-  const ask = (phone: string, what: Ask["what"]) => {
-    const m: Ask = { t: "ask", phone, what };
+  const ask = (phone: string, what: Ask["what"], text?: string) => {
+    const m: Ask = { t: "ask", phone, what, ...(text && { text }) };
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(m));
   };
   const drop = (phone: string) => {

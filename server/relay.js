@@ -19,7 +19,12 @@ const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O: they read as 1 and 0
 const CAPS = new Set(["motion", "buttons", "screen", "buzz", "torch", "sound"]);
 const FROM_PHONE = new Set(["motion", "button", "beat"]); // beat: a phone with no motion, still there
 const TO_PHONE = new Set(["buzz", "torch", "screen", "sound"]);
-const ASKS = new Set(["buzz", "hello", "torch", "beep"]);
+// The codelab's programs byodd can run for a phone (PROGS in qnx/byodd.c); asking for the running one stops it.
+const PROGS = ["blink", "button", "tilt_alarm", "buzzer", "keys", "theremin"];
+const ASKS = new Set(["buzz", "hello", "torch", "beep", "say", ...PROGS]);
+// Typed words for a phone's screen: printable text only (no quotes or backslashes, which byodd's JSON reader doesn't
+// take), cut into the screen's 8 lines of 32, joined with \n for byodd to split.
+const screenText = (t) => String(t).replace(/[^\x20-\x7e]/g, " ").replace(/["\\]/g, "'").trim().match(/.{1,32}/g)?.slice(0, 8).join("\n") ?? "";
 const BEAT_GONE_MS = 20_000;
 const KEEP_CODE_MS = 10 * 60_000;
 const boards = new Map(); // code -> { ws, phones: Map<id, ws>, watchers: Map<tag, ws> }
@@ -61,6 +66,10 @@ function onBoard(ws, req, open, want, key) {
   ws.on("message", (data) => {
     const m = parse(data);
     if (m?.t === "beat") { board.beat = Date.now(); return send(ws, { t: "beat" }); } // byodd's link check
+    if (m?.t === "running") { // which program byodd runs for a phone: for its playground only
+      const phone = board.phones.get(String(m.phone));
+      return phone && watch(board, phone, { t: "running", phone: String(m.phone), prog: String(m.prog ?? "") });
+    }
     if (!m || !TO_PHONE.has(m.t)) return;
     const phone = board.phones.get(String(m.phone));
     if (!phone) return;
@@ -145,6 +154,11 @@ function onWatch(ws, want) {
     if (m.t === "drop") return phone.close(4002, "disconnected from the playground"); // QNX hears it left, as if it closed its page
     if (m.t !== "ask" || !ASKS.has(m.what) || Date.now() - last < 250) return; // 250 ms: no flood of buzzes
     last = Date.now();
+    if (m.what === "say") {
+      const text = screenText(m.text ?? "");
+      if (text) send(board.ws, { t: "ask", phone: String(m.phone), what: "say", text });
+      return;
+    }
     send(board.ws, { t: "ask", phone: String(m.phone), what: m.what });
   });
   ws.on("close", () => {

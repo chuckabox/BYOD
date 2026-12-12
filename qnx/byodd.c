@@ -54,6 +54,9 @@ struct _iofunc_ocb;
 #include <sys/iofunc.h>
 #include <sys/neutrino.h>
 #include <sys/procmgr.h>
+#include <sys/wait.h>
+#include <fcntl.h>
+#include <spawn.h>
 
 #define MAX_PHONES 32 // at once: the relay gives a joining phone the lowest number not in use
 
@@ -95,6 +98,8 @@ struct phone {
     uint64_t last_ms;
     int was_fresh; // what readers were last told: live or gone
     struct file status, tilt, motion, buttons, buzz, screen, torch_file, sound;
+    pid_t prog_pid; // the codelab program the playground started for this phone, or 0
+    char prog[16];  // its name
 };
 
 static ws_t ws;
@@ -106,6 +111,67 @@ static struct phone phones[MAX_PHONES + 1];
 static char pair_text[4096] = "waiting for the relay\n";
 static unsigned timeout_ms = 1500; // a calibration knob: how long silence means a phone is gone
 static int write_ability = -1;     // the "byod/write" ability's number, from procmgr_ability_create()
+
+// The playground can also run one of the codelab's programs for its phone: these, from PROG_DIR, and only one at a
+// time per phone. The same one asked again stops it. It runs as its own process like any QNX program, in its own
+// process group (so stopping it stops all of it), at a normal program's priority 10, writing the same files.
+#define PROG_DIR "/data/byod/hw101"
+static const char *const PROGS[] = {"blink", "button", "tilt_alarm", "buzzer", "keys", "theremin"};
+extern char **environ;
+
+// Tells the playground which program runs on this phone ("" for none), so its button can say stop.
+static void tell_running(struct phone *p) {
+    char m[96];
+    snprintf(m, sizeof m, "{\"t\":\"running\",\"phone\":\"%d\",\"prog\":\"%s\"}", p->id, p->prog);
+    ws_send(&ws, m);
+}
+
+static void stop_prog(struct phone *p) {
+    if (!p->prog_pid) return;
+    kill(-p->prog_pid, SIGTERM); // blink catches it and leaves the torch off; on_tick reaps it
+    printf("phone %d: stopped %s\n", p->id, p->prog);
+    p->prog_pid = 0;
+    p->prog[0] = 0;
+}
+
+static void stop_all(void) {
+    for (int i = 1; i <= MAX_PHONES; i++) stop_prog(&phones[i]);
+}
+
+// Starts PROG_DIR/name for this phone. Returns 0, or an errno.
+static int run_prog(struct phone *p, const char *name) {
+    char path[64], arg[8];
+    snprintf(path, sizeof path, PROG_DIR "/%s", name);
+    snprintf(arg, sizeof arg, "%d", p->id);
+    char *argv[] = {path, arg, NULL};
+    posix_spawnattr_t a;
+    posix_spawn_file_actions_t fa;
+    sigset_t none, dflt;
+    struct sched_param sp = {.sched_priority = 10};
+    sigemptyset(&none);
+    sigemptyset(&dflt);
+    sigaddset(&dflt, SIGTERM);
+    sigaddset(&dflt, SIGPIPE);
+    posix_spawnattr_init(&a);
+    posix_spawnattr_setflags(&a, POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSCHEDULER | POSIX_SPAWN_SETSCHEDPARAM |
+                                     POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF);
+    posix_spawnattr_setpgroup(&a, 0);
+    posix_spawnattr_setschedpolicy(&a, SCHED_RR);
+    posix_spawnattr_setschedparam(&a, &sp);
+    posix_spawnattr_setsigmask(&a, &none);
+    posix_spawnattr_setsigdefault(&a, &dflt);
+    posix_spawn_file_actions_init(&fa);
+    for (int fd = 0; fd <= 2; fd++) posix_spawn_file_actions_addopen(&fa, fd, "/dev/null", fd ? O_WRONLY : O_RDONLY, 0);
+    pid_t pid;
+    int err = posix_spawn(&pid, path, &fa, &a, argv, environ);
+    posix_spawn_file_actions_destroy(&fa);
+    posix_spawnattr_destroy(&a);
+    if (err) return err;
+    p->prog_pid = pid;
+    snprintf(p->prog, sizeof p->prog, "%s", name);
+    printf("phone %d: running %s (pid %d)\n", p->id, name, (int)pid);
+    return 0;
+}
 
 static iofunc_ocb_t *ocb_calloc(resmgr_context_t *ctp, iofunc_attr_t *attr) {
     struct ocb *o = calloc(1, sizeof *o);
@@ -266,6 +332,7 @@ static void on_message(const char *m) {
         return;
     } else if (!strcmp(t, "left")) {
         p->live = 0;
+        stop_prog(p); // its program has no phone to drive now, and the number goes to the next phone
         printf("phone %d left\n", p->id);
         check(p);
     } else if (!strcmp(t, "motion")) {
@@ -275,11 +342,27 @@ static void on_message(const char *m) {
         check(p);
     } else if (!strcmp(t, "ask")) {
         // The playground asks for one of these writes on the phone that joined through it (the relay checks that).
-        char what[8], buzz[] = "300", hello[] = "hello from QNX", flip[] = "0", beep[] = "440 300";
+        char what[16], buzz[] = "300", hello[] = "hello from QNX", flip[] = "0", beep[] = "440 300";
         if (str_field(m, "what", what, sizeof what)) return;
         flip[0] = p->torch ? '0' : '1';
+        for (size_t i = 0; i < sizeof PROGS / sizeof PROGS[0]; i++) {
+            if (strcmp(what, PROGS[i])) continue;
+            int again = !strcmp(p->prog, what), err = 0;
+            stop_prog(p); // one program per phone: a new one replaces it, the same one again just stops it
+            if (!again && (err = run_prog(p, what))) printf("phone %d: can't run %s: %s\n", p->id, what, strerror(err));
+            tell_running(p);
+            fflush(stdout);
+            return;
+        }
         int err = !strcmp(what, "buzz") ? to_phone(p, BUZZ, buzz) : !strcmp(what, "hello") ? to_phone(p, SCREEN, hello)
                 : !strcmp(what, "torch") ? to_phone(p, TORCH, flip) : !strcmp(what, "beep") ? to_phone(p, SOUND, beep) : EINVAL;
+        if (!strcmp(what, "say")) { // words typed on the playground; the relay sends printable text only, lines split by \n
+            char text[300], *o = text;
+            if (str_field(m, "text", text, sizeof text)) return;
+            for (const char *i = text; *i; i++) *o++ = i[0] == '\\' && i[1] == 'n' ? (i++, '\n') : *i;
+            *o = 0;
+            err = to_phone(p, SCREEN, text);
+        }
         printf("phone %d: the playground asked for %s: %s\n", p->id, what, err ? strerror(err) : "done");
     } else if (!strcmp(t, "button")) {
         char id[4];
@@ -303,7 +386,7 @@ static void on_message(const char *m) {
 // (check(), so a phone that locks is reported gone within -t ms plus CHECK_MS, with no one having to read it).
 // A dropped network never sends a close, so byodd checks the link itself too: every TICK_S, byodd sends the relay a heartbeat, and the relay's answer (or anything else from
 // it) counts as word from it. Silence for QUIET_S means the link is dead: byodd quits, and run.sh starts a fresh one
-// with a new code. The relay drops a board whose heartbeats stop, so the site stops saying live. (WebSocket pings
+// (with the same code, given -k). The relay drops a board whose heartbeats stop, so the site stops saying live. (WebSocket pings
 // can't do this job: Render's proxy answers them itself.)
 #define CHECK_MS 100
 #define TICK_S 5
@@ -314,6 +397,16 @@ static int on_tick(message_context_t *ctp, int code, unsigned flags, void *handl
     static unsigned ticks;
     for (int i = 1; i <= MAX_PHONES; i++)
         if (phones[i].id) check(&phones[i]);
+    // A program that ended by itself (buzzer.c plays its scale and stops): reap it, and tell the playground.
+    for (pid_t pid; (pid = waitpid(-1, NULL, WNOHANG)) > 0;)
+        for (int i = 1; i <= MAX_PHONES; i++)
+            if (phones[i].prog_pid == pid) {
+                printf("phone %d: %s ended\n", i, phones[i].prog);
+                phones[i].prog_pid = 0;
+                phones[i].prog[0] = 0;
+                tell_running(&phones[i]);
+                fflush(stdout);
+            }
     if (++ticks % (TICK_S * 1000 / CHECK_MS)) return 0;
     if (now_ms() - heard_ms > QUIET_S * 1000) {
         fprintf(stderr, "byodd: no word from the relay for %d s\n", QUIET_S);
@@ -544,6 +637,8 @@ int main(int argc, char **argv) {
     if ((write_ability = procmgr_ability_create("byod/write", PROCMGR_ADN_ROOT)) < 0)
         fprintf(stderr, "byodd: can't create byod/write: %s\n", strerror(-write_ability));
     if (ws_open(&ws, url, ca)) return 1;
+    fcntl(ws.fd, F_SETFD, FD_CLOEXEC); // the programs byodd runs never hold the relay's socket
+    atexit(stop_all);                  // byodd quitting stops what it started
     heard_ms = now_ms();
 
     if (!(dpp = dispatch_create())) { perror("byodd: dispatch_create"); return 1; }

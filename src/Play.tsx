@@ -11,6 +11,7 @@ import { JoinQR, touch } from "./JoinQR.tsx";
 import { ScanPopup } from "./ScanPopup.tsx";
 import { PhoneDrawing } from "./PhoneDrawing.tsx";
 import { Phone3D } from "./Phone3D.tsx";
+import type { Prog } from "./protocol.ts";
 
 const BUZZ_MS = 300;
 
@@ -22,6 +23,30 @@ function useNow() {
     return () => clearInterval(t);
   }, []);
   return now;
+}
+
+// Starts one of the codelab's C programs on our QNX for this phone, or stops it. Both labels sit in the same spot, so
+// the button keeps its width when it flips to stop.
+function Run({ prog, label, stop, n, running, can, go }: {
+  prog: Prog; label: string; stop: string; n: string; running?: string; can: boolean; go: (what: Prog) => void;
+}) {
+  const on = running === prog;
+  return (
+    <button className={on ? "go running" : "go"} aria-pressed={on} disabled={!can} onClick={() => go(prog)}>
+      <span className="lab"><span>{label}</span><span>{stop}</span></span><code>./{prog} {n}</code>
+    </button>
+  );
+}
+
+// Words you type, written to the phone's screen by QNX. The code line is the shell command that does the same.
+function Say({ path, can, send }: { path: string; can: boolean; send: (text: string) => void }) {
+  const [text, setText] = useState("");
+  return (
+    <form className="say" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { send(text); setText(""); } }}>
+      <input value={text} onChange={(e) => setText(e.target.value)} maxLength={256} placeholder="type a message" aria-label="a message for the phone's screen" disabled={!can} />
+      <button className="go" disabled={!can || !text.trim()}>write it from QNX<code>echo "{text.trim() ? (text.length > 18 ? `${text.slice(0, 18)}...` : text) : "..."}" &gt; {path}</code></button>
+    </form>
+  );
 }
 
 // tick: flash the value when it changes, so you see what just happened (not for tilt, which changes all the time).
@@ -62,8 +87,9 @@ export function Play() {
   const isDemo = (!!url || (state.stage === "finding" && !location.hash)) && (pick === "demo" || (!picked && !real.length));
   const live = isDemo ? demoLive : picked ?? real[0]; // a friend joining never takes your callouts
   const quiet = live ? now - live.seen > QUIET_MS : false;
-  const go = (what: Parameters<typeof ask>[1]) => live && ask(live.phone, what);
+  const go = (what: Parameters<typeof ask>[1], text?: string) => live && ask(live.phone, what, text);
   const n = live?.phone ?? (isDemo ? "N" : "1");
+  const run = { n, running: live?.running, can: !!live && !quiet, go };
   const path = (f: string) => `/dev/phone/${n}/${f}`;
   const held = live ? [...live.held].sort() : [];
   const ago = (at: number) => `${Math.round((now - at) / 1000)} s ago`;
@@ -123,9 +149,13 @@ export function Play() {
           <div className="side">
             <Value name="screen" side="l" file={path("screen")}> {/* no value: the drawn phone shows its screen right beside this */}
               <button className="go" disabled={!can} onClick={() => go("hello")}>say hello from QNX<code>echo hello from QNX &gt; {path("screen")}</code></button>
+              <Say path={path("screen")} can={can} send={(text) => go("say", text)} />
             </Value>
             <Value name="buttons" side="l" file={path("buttons")} on={!quiet && held.length > 0} idle={!live || quiet} tick={held.join("")}
-              value={live ? (held.length ? `${held.join(" ")} down` : "none down") : "nothing yet"} />
+              value={live ? (held.length ? `${held.join(" ")} down` : "none down") : "nothing yet"}>
+              <Run prog="button" label="count my taps" stop="stop counting" {...run} />
+              <Run prog="keys" label="a to d play notes" stop="stop the notes" {...run} />
+            </Value>
             <Value name="buzzer" side="l" file={path("buzz")} idle={!live?.buzz || quiet} tick={String(live?.buzz?.at ?? "")}
               value={live?.buzz ? `${live.buzz.ms} ms, ${ago(live.buzz.at)}` : "not buzzed yet"}>
               <button className="go" disabled={!can} onClick={() => go("buzz")}>buzz it from QNX<code>echo {BUZZ_MS} &gt; {path("buzz")}</code></button>
@@ -160,13 +190,18 @@ export function Play() {
           </div>
 
           <div className="side">
-            <Value name="tilt" side="r" file={path("tilt")} on={!!live?.tilt && !quiet} idle={!live?.tilt || quiet} value={live?.tilt ?? "nothing yet"} />
+            <Value name="tilt" side="r" file={path("tilt")} on={!!live?.tilt && !quiet} idle={!live?.tilt || quiet} value={live?.tilt ?? "nothing yet"}>
+              <Run prog="tilt_alarm" label="tilt alarm" stop="stop the alarm" {...run} />
+              <Run prog="theremin" label="tilt to play a tone" stop="stop the tone" {...run} />
+            </Value>
             <Value name="torch" side="r" file={path("torch")} on={!!live?.torch && !quiet} idle={!live?.torch || quiet} tick={String(live?.torch)} value={live?.torch ? "on" : "off"}>
               <button className="go" disabled={!can} onClick={() => go("torch")}>{live?.torch ? "switch it off" : "switch it on"} from QNX<code>echo {live?.torch ? 0 : 1} &gt; {path("torch")}</code></button>
+              <Run prog="blink" label="blink it" stop="stop blinking" {...run} />
             </Value>
             <Value name="speaker" side="r" file={path("sound")} idle={!live?.sound || quiet} tick={String(live?.sound?.at ?? "")}
               value={live?.sound ? `${live.sound.hz} Hz for ${live.sound.ms} ms, ${ago(live.sound.at)}` : "no tone yet"}>
               <button className="go" disabled={!can} onClick={() => go("beep")}>beep it from QNX<code>echo 440 300 &gt; {path("sound")}</code></button>
+              <Run prog="buzzer" label="play a scale" stop="stop the scale" {...run} />
             </Value>
           </div>
         </div>

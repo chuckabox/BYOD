@@ -96,12 +96,15 @@ Four first-board programs in `examples/`, built on `byod.h` (one header, nothing
 `button` (counts taps on a to d and shows the count on the phone), `tilt_alarm` (buzzes past 30 degrees; a second
 number sets the limit) and `buzzer` (a scale on the speaker). A fifth, `watch`, follows several phones at once
 (`watch 1 2`): it arms `ionotify()` on each phone's status file and sleeps in `MsgReceivePulse()` until byodd's pulse
-says one went gone or came back. `build.bat` builds them with the rest. Each takes the
+says one went gone or came back. Two more for play: `keys` (a to d play four notes) and `theremin` (tip the phone
+and the pitch follows). The playground runs all six but `watch` on our QNX for your phone: byodd starts one with
+`posix_spawn()` in its own process group at priority 10, one per phone, and stops it when you press it again or the
+phone leaves. `build.bat` builds them with the rest. Each takes the
 phone's number, 1 if left out. Copy them over and run one while a phone is joined:
 
 ```
 ssh -i %USERPROFILE%\qnx-vm\local\byod_key root@<ip> mkdir -p /data/byod/hw101
-scp -i %USERPROFILE%\qnx-vm\local\byod_key qnx\out\blink qnx\out\button qnx\out\tilt_alarm qnx\out\buzzer qnx\out\watch root@<ip>:/data/byod/hw101/
+scp -i %USERPROFILE%\qnx-vm\local\byod_key qnx\out\blink qnx\out\button qnx\out\tilt_alarm qnx\out\buzzer qnx\out\keys qnx\out\theremin qnx\out\watch root@<ip>:/data/byod/hw101/
 ssh -i %USERPROFILE%\qnx-vm\local\byod_key root@<ip>
 chmod +x /data/byod/hw101/*
 /data/byod/hw101/tilt_alarm 1
