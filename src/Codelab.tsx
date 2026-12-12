@@ -28,6 +28,15 @@ export function parse(src: string) {
       const code: string[] = [];
       while (i + 1 < lines.length && !lines[++i].startsWith("```")) code.push(lines[i]);
       out.push(`<pre>${esc(code.join("\n"))}</pre>`);
+    } else if ((m = l.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/))) { // a picture or a clip on its own line
+      flush();
+      const src = m[2].replace(/^\.\.\/public\//, "/"), alt = esc(m[1]);
+      out.push(src.endsWith(".mp4")
+        ? `<figure><video src="${src}" width="720" height="640" muted autoplay loop playsinline preload="metadata" aria-label="${alt}"></video><figcaption>${alt}</figcaption></figure>`
+        : `<figure><img src="${src}" width="1440" height="960" alt="${alt}" loading="lazy" /><figcaption>${alt}</figcaption></figure>`);
+    } else if ((m = l.match(/^<(\/?)details>$|^<summary>(.*)<\/summary>$/))) { // a folded answer
+      flush();
+      out.push(m[2] !== undefined ? `<summary>${inline(m[2])}</summary>` : `<${m[1]}details>`);
     } else if ((m = l.match(/^(#{1,3}) (.*)/))) {
       flush();
       if (m[1] === "##") { out = []; steps.push({ title: m[2], time: "", out }); }
@@ -58,6 +67,10 @@ const lab = parse(md);
 export function Codelab() {
   const [here, setHere] = useState(1);
   useEffect(() => { document.title = "BYOD codelab: Hardware 101 on QNX 8.0"; }, []);
+  useEffect(() => { // reduced motion: the clips wait for a press instead of playing by themselves
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    document.querySelectorAll<HTMLVideoElement>(".lab video").forEach((v) => { v.autoplay = false; v.pause(); v.controls = true; });
+  }, []);
   useEffect(() => { // the step whose heading last passed the top third of the screen is the one you're on
     const heads = [...document.querySelectorAll<HTMLElement>(".lab .body h2")];
     const spy = () => {

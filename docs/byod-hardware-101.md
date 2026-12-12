@@ -24,6 +24,8 @@ It works through BYOD, whose QNX side is a small program called `byodd` that run
 paired, `byodd` shows it as plain files, so `cat /dev/phone/1/tilt` reads the tilt and `echo 1 > /dev/phone/1/torch` turns the torch
 on. Every step works from the shell first, and then as a short C program.
 
+![How your phone reaches QNX: the phone's web page, our site's relay, then byodd on QNX 8.0](../public/story/09_how-it-works.jpg)
+
 ### What you'll need
 
 - A Windows 10 or 11 PC. We wrote and tested this on Windows 11 with VirtualBox. On Linux, QNX's own QEMU codelabs
@@ -40,6 +42,21 @@ on. Every step works from the shell first, and then as a short C program.
 - How QNX makes a device look like files (a resource manager), and how to use one from the shell and from C.
 - How to write a program that notices when its device drops out, and sleeps until it comes back (with no
   checking over and over).
+
+## See it first, in a minute
+Duration: 1:00
+
+Before you install anything, you can watch these programs run on our QNX. Open
+[the playground](https://byod-va9q.onrender.com/play) on a computer, scan its code with your phone and tap **join as a
+microcontroller**. Your phone is drawn big, with each part labelled with the QNX file it became.
+
+Beside the parts are buttons that run this codelab's own programs on our QNX, for your phone: **blink it** by the
+torch, **count my taps** by the buttons, **tilt alarm** by the tilt and **play a scale** by the speaker. Press one and
+watch your phone (the same button then stops it).
+
+![A real phone live on our QNX: tap a on the phone and a lights up in the playground](../public/story/12_real-phone.jpg)
+
+The rest of this codelab sets up the same thing on your own QNX, so you can write the programs yourself.
 
 ## Get QNX 8.0 and the tools
 Duration: 15:00
@@ -155,6 +172,8 @@ phone 1 joined
 phone 1 is live
 ```
 
+![QNX draws its own QR code in the shell, and the phone that scans it joins as phone 1](../public/story/03_join.jpg)
+
 Keep the phone's page open and its screen on for the rest of the codelab. If the QR code comes out as a mess of
 symbols, your terminal can't draw it: use the link instead.
 
@@ -207,6 +226,8 @@ echo 440 500 > /dev/phone/1/sound
 That's a 300 ms buzz, a line of text on the phone's screen, the torch on and off, and a 440 Hz tone for half a
 second.
 
+![Two lines of QNX shell write hello from QNX to the phone's screen and switch its torch on](../public/story/01_writes.jpg)
+
 Nothing here is special to BYOD: `cat` and `echo` don't know there's a phone. On QNX, a program like `byodd` can
 take charge of a path and answer the reads and writes to it itself. QNX calls such a program a resource manager, and
 it's how real drivers on QNX work too.
@@ -219,6 +240,8 @@ This is the first program people write on any microcontroller. The torch is the 
 ```
 ./blink
 ```
+
+![Our phone's torch, switched on by QNX, with the playground's drawing of it lit too](../public/codelab/torch.mp4)
 
 Press Ctrl-C to stop (it switches the torch off first). Here's the main loop of `blink.c`:
 
@@ -266,6 +289,8 @@ a pressed 2 times
 c pressed 1 time
 ```
 
+![A tap on a real phone, read by QNX and lit on the playground's drawing](../public/codelab/tap.mp4)
+
 It reads `/dev/phone/1/buttons` five times a second with `byod_buttons()`, which gives back one bit per key. A quick
 tap between two reads still counts: `byodd` keeps a tap as "down" for your program's next read (each program sees every tap). To count presses, not how long a key
 is held, `button.c` keeps the last read and counts a key only when it goes from up to down:
@@ -295,6 +320,8 @@ screen says `level`:
 ```
 ./tilt_alarm
 ```
+
+![Tip the phone and QNX's tilt numbers follow it, here on the playground's drawing](../public/codelab/tilt.mp4)
 
 A second number changes how far counts as tipped, so `./tilt_alarm 1 15` is more touchy. The check in
 `tilt_alarm.c` is the two angles from `byod_tilt()` against the limit:
@@ -359,6 +386,8 @@ gone
 cat: /dev/phone/1/tilt: Host is down
 ```
 
+![A locked phone: its status file says gone and its tilt file answers Host is down](../public/story/06_lock.jpg)
+
 `byod_wait()` doesn't check over and over while it waits. It opens the `status` file and calls `select()` on it,
 which sleeps until `byodd` says the file has changed:
 
@@ -387,6 +416,27 @@ seconds:
 
 Phone 1 never shows up again, because nothing happened to it.
 
+## When something goes wrong
+Duration: 3:00
+
+Each of these caught us out at least once, so here's what each one means and the fix.
+
+- If `ssh` says "Corrupted MAC on input", Windows' own ssh is missing the setting from "Make a QNX virtual machine".
+  Run its three `echo` lines again.
+- If `ssh` says "Permission denied (publickey)", the VM didn't take your key. The key needs no passphrase (`-N ""`)
+  and `mkqnximage` needs its relative path, `local/misc_files/root_key.pub`. Make the key again and rebuild the image.
+- If `mkqnximage` won't build because the folder isn't empty, add `--force`. The folder holds your key, so it's never
+  empty.
+- If `ssh` can't reach the VM after a restart, its address changed. Run `mkqnximage --getip` again.
+- If `byodd` can't connect to the relay, check the VM has the internet (the second network card) and that
+  `/data/byod/ca.pem` is there. Without it, `byodd` can't check the relay's secure connection.
+- If `byodd` prints `byodd: lost the relay`, it has stopped. Start it again and scan the new code.
+- If a phone's files answer "Host is down", the phone is locked or its page is closed. Unlock it and go back to the
+  page, and it rejoins as the same phone.
+- If a write fails with "Operation not permitted", your program isn't root and hasn't got the `byod/write` ability
+  (the next step shows how to give it).
+- If an iPhone's tilt never changes, Safari was refused the motion sensors. Reload the page and tap Allow when it asks.
+
 ## Where to go next
 Duration: 2:00
 
@@ -399,6 +449,30 @@ your phone in its place. Some things to try next:
   `on -u 100 -A nonroot,allow,able=byod/write ./blink`.
 - Read `byodd.c` in the BYOD repo to see a resource manager from the inside. Its README's "Where QNX shows" section
   lists each QNX feature it uses, with the function to look at.
+
+### A challenge
+
+Write a tilt alarm in the shell that flashes the torch while the phone is tipped past 30 degrees either way. Try it
+before you open the answer.
+
+<details>
+<summary>One answer</summary>
+
+```
+while true; do
+  set -- $(cat /dev/phone/1/tilt)
+  b=${1%.*}; g=${2%.*}
+  if [ ${b#-} -gt 30 ] || [ ${g#-} -gt 30 ]; then
+    echo 1 > /dev/phone/1/torch; sleep 0.25; echo 0 > /dev/phone/1/torch
+  fi
+  sleep 0.25
+done
+```
+
+`${1%.*}` drops the decimals, since the shell only compares whole numbers, and `${b#-}` drops a minus sign, so
+tipping either way counts.
+
+</details>
 
 When you're done, stop `byodd` and the VM:
 
