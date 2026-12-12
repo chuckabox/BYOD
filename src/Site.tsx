@@ -59,7 +59,7 @@ export function Nav({ here }: { here?: "play" | "codelab" }) {
   const shown = useNavShown();
   return (
     <nav className="nav" data-scroll={shown}>
-      <a className="brand" href="/">BYOD</a>
+      <a className="brand" href="/"><img src="/favicon.svg" alt="" width="32" height="32" />BYOD</a>
       <a href="/#setup"><span>set it up</span><small>from QNX to your phone</small></a>
       <a href="/play" aria-current={here === "play" ? "page" : undefined}><span>playground</span><small>your phone, live</small></a>
       <a href={CODELAB} aria-current={here === "codelab" ? "page" : undefined}><span>codelab</span><small>hardware 101</small></a>
