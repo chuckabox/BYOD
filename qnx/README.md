@@ -97,7 +97,7 @@ Four beginner programs in `examples/`, built on `byod.h` (one header, nothing to
 number sets the limit) and `buzzer` (a scale on the speaker). A fifth, `watch`, follows several phones at once
 (`watch 1 2`): it arms `ionotify()` on each phone's status file and sleeps in `MsgReceivePulse()` until byodd's pulse
 says one went gone or came back. Two more for play: `keys` (a to d play four notes) and `theremin` (tip the phone
-and the pitch follows). The playground runs all six but `watch` on our QNX for your phone: byodd starts one with
+and it plays a tune, higher the further you tip it). The playground runs all six but `watch` on our QNX for your phone: byodd starts one with
 `posix_spawn()` in its own process group at priority 10, one per phone, and stops it when you press it again or the
 phone leaves. `build.bat` builds them with the rest. Each takes the
 phone's number, 1 if left out. Copy them over and run one while a phone is joined:

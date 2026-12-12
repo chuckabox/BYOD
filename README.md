@@ -95,7 +95,7 @@ QNX against a Pixel phone (12 Dec 2026).
 Our codelab, [Hardware 101 on QNX 8.0, with your phone as the microcontroller](docs/byod-hardware-101.md), goes through all
 four from a bare Windows PC: QNX in VirtualBox, pairing the phone, the shell, then the C. The playground runs the
 same programs on our QNX for your phone, plus two for fun: `keys.c` (a to d play notes) and `theremin.c` (tip the
-phone and the pitch follows).
+phone and it plays a tune).
 
 And one for when a phone drops out. `qnx/examples/watch.c` keeps an eye on several phones at once: it asks byodd,
 with QNX's `ionotify()`, to send it a pulse when a phone's status changes, then sleeps until one comes, so it never

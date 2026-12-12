@@ -1,11 +1,16 @@
-// theremin: tip the phone and its speaker's pitch follows, low lying back, high tipped forward. QNX reads the tilt
-// and answers with a tone, eight times a second. The playground runs it from "tilt to play a tone".
+// theremin: tip the phone and it plays a tune, low notes lying back, high notes tipped forward. QNX reads the tilt
+// and picks a note from one scale (A minor pentatonic, so any order sounds fine), about three a second, each held
+// until the next. The playground runs it from "tilt to play a tune".
 //   theremin [phone]
-// The same in the shell:
-//   while true; do set -- $(cat /dev/phone/1/tilt); echo $(( 400 + ${1%.*} * 5 )) 150 > /dev/phone/1/sound; sleep 0.12; done
+// The same in the shell (a slide, not a scale):
+//   while true; do set -- $(cat /dev/phone/1/tilt); echo $(( 300 + ${1%.*} * 4 )) 330 > /dev/phone/1/sound; sleep 0.35; done
 #include "../byod.h"
 #include <math.h>
 #include <stdlib.h>
+
+static const int STEPS[] = {0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24}; // semitones above A3: two octaves of the scale
+#define NOTES (int)(sizeof STEPS / sizeof STEPS[0])
+#define GAP_MS 350 // a calibration knob: how fast the tune goes
 
 int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IOLBF, 0); // a line at a time, even into a log or a pipe
@@ -18,10 +23,11 @@ int main(int argc, char **argv) {
             if (byod_wait(phone)) { perror("theremin"); return 1; }
             continue;
         }
-        double t = fmin(fmax(beta, -30), 120);               // a phone in a hand lives between lying back and tipped up
-        int hz = (int)(220 * pow(2, (t + 30) / 150 * 2.5)); // 220 Hz to about 1240 Hz, even steps to the ear
-        printf("%.0f degrees: %d Hz\n", beta, hz);
-        byod_sound(phone, hz, 150); // a little longer than the gap, so the notes run together
-        usleep(120 * 1000);
+        double t = fmin(fmax(beta, -30), 120);       // a phone in a hand lives between lying back and tipped up
+        int note = (int)((t + 30) / 150 * (NOTES - 1) + 0.5);
+        int hz = (int)(220 * pow(2, STEPS[note] / 12.0)); // A3 (220 Hz) to A5 (880 Hz)
+        printf("%.0f degrees: note %d, %d Hz\n", beta, note + 1, hz);
+        byod_sound(phone, hz, GAP_MS - 20); // a short breath between notes, so each one is heard
+        usleep(GAP_MS * 1000);
     }
 }

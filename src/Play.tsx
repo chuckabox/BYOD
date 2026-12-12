@@ -31,7 +31,7 @@ const PROGS: [Prog, string, string, string][] = [
   ["button", "count my taps", "stop counting", "counts each tap of a to d on the phone's screen"],
   ["keys", "a to d play notes", "stop the notes", "each key plays its own note"],
   ["tilt_alarm", "tilt alarm", "stop the alarm", "buzzes when the phone tips past 30 degrees"],
-  ["theremin", "tilt to play a tone", "stop the tone", "the pitch follows how far you tip it"],
+  ["theremin", "tilt to play a tune", "stop the tune", "tip it forward for higher notes, back for lower"],
   ["buzzer", "play a scale", "stop the scale", "a scale on the speaker, then one buzz"],
 ];
 
