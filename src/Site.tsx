@@ -122,7 +122,7 @@ export function Site() {
     <section className="why" aria-labelledby="why">
       <h2 id="why">for anyone who wants to build hardware <b>and has no board yet.</b></h2>
       <div>
-        <p>Most people's first hardware project is a light that blinks or a button that does something. That needs a board, and a board costs money, takes a week or so to arrive and then needs wiring (which is why we built this). Your phone already has a screen, a buzzer, a light, buttons and a tilt sensor, and BYOD lends them to QNX. So students, teachers, hobbyists and hackathon teams can start the same day they decide to.</p>
+        <p>Most people's first hardware project is a light that blinks or a button that does something. That needs a board, and a board costs money, takes days to arrive and then needs wiring (which is why we built this). Your phone already has a screen, a buzzer, a light, buttons and a tilt sensor, and BYOD lends them to QNX. So students, teachers, hobbyists and hackathon teams can start the same day they decide to.</p>
         <p>QNX is the operating system BlackBerry makes for machines that mustn't freeze, like cars and medical gear. Since QNX 8.0 it's free for learning and hobby work.</p>
       </div>
     </section>
@@ -193,7 +193,7 @@ export function Site() {
         <section className="first" aria-labelledby="first">
           <h2 id="first">your first program<br />is one line</h2>
           <div className="programs">
-          <pre><i># tip the phone</i>{"\n"}$ cat /dev/phone/1/tilt{"\n"}<em>12 -4</em>{"\n"}<i># make it buzz</i>{"\n"}$ echo 300 &gt; /dev/phone/1/buzz</pre>
+          <pre><i># tip the phone</i>{"\n"}$ cat /dev/phone/1/tilt{"\n"}<em>12.0 -4.0</em>{"\n"}<i># make it buzz</i>{"\n"}$ echo 300 &gt; /dev/phone/1/buzz</pre>
           <pre><i># a tilt alarm: buzz when it tips past 30 degrees</i>{ALARM}</pre>
           </div>
         </section>

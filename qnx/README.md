@@ -44,7 +44,7 @@ scp -i local\byod_key "C:\Program Files\Git\mingw64\etc\ssl\certs\ca-bundle.crt"
 ```
 qnx\build.bat
 scp -i %USERPROFILE%\qnx-vm\local\byod_key qnx\out\hello root@<ip>:/tmp/
-ssh -i %USERPROFILE%\qnx-vm\local\byod_key root@<ip> /tmp/hello
+ssh -i %USERPROFILE%\qnx-vm\local\byod_key root@<ip> "chmod +x /tmp/hello && /tmp/hello"
 ```
 
 It prints `hello from QNX 8.0.0 on x86pc`.
@@ -55,7 +55,9 @@ It prints `hello from QNX 8.0.0 on x86pc`.
 against `/data/byod/ca.pem` (or `$BYOD_CA`). `wstest` tries it. With `npm start` running on the PC:
 
 ```
+scp -i %USERPROFILE%\qnx-vm\local\byod_key qnx\out\wstest root@<ip>:/data/byod/
 ssh -i %USERPROFILE%\qnx-vm\local\byod_key root@<ip>
+chmod +x /data/byod/wstest
 /data/byod/wstest "ws://192.168.56.1:3000/ws?role=board"
 /data/byod/wstest wss://echo.websocket.org/ "hello from QNX"
 ```
@@ -72,6 +74,7 @@ drops a board whose heartbeat stops, so the site never says "live" for a QNX tha
 
 ```
 scp -i %USERPROFILE%\qnx-vm\local\byod_key qnx\out\byodd qnx\run.sh root@<ip>:/data/byod/
+ssh -i %USERPROFILE%\qnx-vm\local\byod_key root@<ip> chmod +x /data/byod/byodd /data/byod/run.sh
 ```
 
 To start it at every boot, add this line to `local\snippets\post_start.custom` before building the image (or to
@@ -95,8 +98,10 @@ says one went gone or came back. `build.bat` builds them with the rest. Each tak
 phone's number, 1 if left out. Copy them over and run one while a phone is joined:
 
 ```
+ssh -i %USERPROFILE%\qnx-vm\local\byod_key root@<ip> mkdir -p /data/byod/hw101
 scp -i %USERPROFILE%\qnx-vm\local\byod_key qnx\out\blink qnx\out\button qnx\out\tilt_alarm qnx\out\buzzer qnx\out\watch root@<ip>:/data/byod/hw101/
 ssh -i %USERPROFILE%\qnx-vm\local\byod_key root@<ip>
+chmod +x /data/byod/hw101/*
 /data/byod/hw101/tilt_alarm 1
 ```
 

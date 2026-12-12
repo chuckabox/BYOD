@@ -164,6 +164,7 @@ Windows PC; these are the short version.
    ```
    scp -i %USERPROFILE%\qnx-vm\local\byod_key qnx\out\byodd root@<vm ip>:/data/byod/
    ssh -i %USERPROFILE%\qnx-vm\local\byod_key root@<vm ip>
+   chmod +x /data/byod/byodd
    /data/byod/byodd wss://byod-va9q.onrender.com &
    cat /dev/phone/pair
    ```
