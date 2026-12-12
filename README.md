@@ -38,24 +38,28 @@ file only because byodd answers for it. Everything here is in `qnx/byodd.c` unle
   or beep needs root or the ability `byod/write`. byodd makes the ability at start with `procmgr_ability_create()`
   and asks the kernel on each write with `iofunc_client_info_able()` (`may_write()`). Anyone else gets "Operation
   not permitted". To let a program run as another user write, grant it with QNX's `on`:
-  `on -u 100 -A nonroot,allow,able=byod/write ./blink`.
+  `on -u 100 -A nonroot,allow,able=byod/write ./blink`. ([Our run](docs/proof.md#who-may-write-is-a-qnx-ability).)
 - Programs sleep until a phone changes. `io_notify()` takes `select()` and `ionotify()` requests on every
   phone file, and `changed()` wakes them with `iofunc_notify_trigger()`. Each open remembers the last change it read
   in our own OCB, the record QNX keeps for each open (`struct ocb`, made in `ocb_calloc()`), so `select()` says ready only when there's something new
   for that reader. `qnx/examples/watch.c` waits with `ionotify()` and pulses, and `byod_wait()` in `qnx/byod.h`
-  with `select()`.
+  with `select()`. ([watch waking](docs/proof.md#a-program-sleeps-until-a-phone-changes-and-a-quiet-phone-is-gone), and
+  [`select()` waking](docs/selftest.txt) in our self-check.)
 - Dropouts come from a QNX timer. A `timer_create()` timer sends a pulse every <!--claim:check_ms-->100<!--/claim--> ms into
   byodd's own message loop (`pulse_attach()`, `on_tick()`), and `check()` marks a phone gone once it has been
-  silent for <!--claim:timeout_s-->1.5<!--/claim--> s (`-t` changes it).
+  silent for <!--claim:timeout_s-->1.5<!--/claim--> s (`-t` changes it). Our self-check measured a quiet phone going
+  gone just over 1.5 s after its last sample ([selftest.txt](docs/selftest.txt)).
 - byodd runs on one thread with no locks. The relay's socket joins the same loop as the file messages through `select_attach()`
-  (`on_relay()`), so a phone's new sample and a program's read never race.
+  (`on_relay()`), so a phone's new sample and a program's read never race. `pidin` shows the one thread
+  ([our run](docs/proof.md#its-qnx-80-and-byodd-is-one-thread)).
 - byodd's loop runs at a fixed priority: `main()` puts the loop at round-robin priority <!--claim:priority-->20<!--/claim--> with
   `pthread_setschedparam()`, above a normal program's 10, and the timer's pulse carries the same priority (`-P`
-  changes it). `pidin` lists byodd as `20r`. A program's own read or write is still handled at that program's
-  priority, as QNX does for every message.
+  changes it). `pidin` lists byodd as `20r` between messages ([our run](docs/proof.md#its-qnx-80-and-byodd-is-one-thread)).
+  A message (a program's read or write) is handled at its sender's priority, as QNX does for every message, so
+  right after one `pidin` can show `10r`.
 - The phone files are ordinary QNX paths. `attach()` puts each path in QNX's namespace with `resmgr_attach()`, and `io_read()`
   and `io_write()` answer them. A `cat` or an `echo` in the shell is a message to byodd, which is why the
-  one-liners below work with no library.
+  one-liners below work with no library ([our run](docs/proof.md#a-phone-is-ordinary-files)).
 
 We tried the write rule on our QNX (12 Dec 2026): `blink` run as user 100 stopped with "Operation not permitted",
 the same with `byod/write` granted blinked the torch, and root with the ability taken away (`on -A

@@ -28,7 +28,8 @@
 //   byodd [-p] [-t ms] [-P priority] [-c ca.pem] ws://192.168.56.1:3000      (or wss://<site>)
 // -p: the site shows this board's QR (the demo board); without it the code stays on this QNX.
 // -P: the fixed round-robin priority of the loop and its timer pulse (default 20, above a normal program's 10), so
-// a busy program on the same QNX can't hold up the dropout check or the relay link.
+// a busy program on the same QNX can't hold up the dropout check. A message (a read, a write, a sample from the relay) is
+// handled at its sender's priority, as QNX does for every message.
 // One thread: the relay's socket is attached to the same dispatch loop as the file messages, so nothing is shared
 // between threads.
 #define RESMGR_OCB_T struct _iofunc_ocb // our handlers take the iofunc OCB, not void *
