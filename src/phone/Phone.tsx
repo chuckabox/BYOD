@@ -25,7 +25,7 @@ function beep(audio: AudioContext, ms: number) {
 const kind = (): Hello["kind"] =>
   /iPhone|iPad/.test(navigator.userAgent) ? "iphone" : /Android/.test(navigator.userAgent) ? "android" : "other";
 
-export function Phone({ code }: { code: string }) {
+export function Phone({ code, tag }: { code: string; tag?: string }) {
   const [stage, setStage] = useState<Stage>("ready");
   const [phone, setPhone] = useState<string>();
   const [text, setText] = useState("");
@@ -57,7 +57,7 @@ export function Phone({ code }: { code: string }) {
 
     const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?role=phone&code=${code}`);
     ws.current = socket;
-    const latest = { ax: 0, ay: 0, az: 0, beta: 0, gamma: 0, fresh: false };
+    const latest = { ax: 0, ay: 0, az: 0, alpha: 0, beta: 0, gamma: 0, fresh: false };
     let seq = 0;
     const onMotion = (e: DeviceMotionEvent) => {
       const a = e.accelerationIncludingGravity;
@@ -66,12 +66,12 @@ export function Phone({ code }: { code: string }) {
     };
     const onOrientation = (e: DeviceOrientationEvent) => {
       if (e.beta == null) return;
-      Object.assign(latest, { beta: e.beta, gamma: e.gamma ?? 0, fresh: true });
+      Object.assign(latest, { alpha: e.alpha ?? 0, beta: e.beta, gamma: e.gamma ?? 0, fresh: true });
     };
     const timer = setInterval(() => {
       if (!latest.fresh || socket.readyState !== WebSocket.OPEN) return;
       latest.fresh = false;
-      const m: Motion = { t: "motion", seq: seq++, ms: Math.round(performance.now()), ax: latest.ax, ay: latest.ay, az: latest.az, beta: latest.beta, gamma: latest.gamma };
+      const m: Motion = { t: "motion", seq: seq++, ms: Math.round(performance.now()), ax: latest.ax, ay: latest.ay, az: latest.az, alpha: latest.alpha, beta: latest.beta, gamma: latest.gamma };
       socket.send(JSON.stringify(m));
       setTilt({ beta: latest.beta, gamma: latest.gamma });
     }, SEND_EVERY_MS);
@@ -86,7 +86,7 @@ export function Phone({ code }: { code: string }) {
     };
 
     socket.onopen = () => {
-      const hello: Hello = { t: "hello", caps, kind: kind() };
+      const hello: Hello = { t: "hello", caps, kind: kind(), ...(tag && { watch: tag }) };
       socket.send(JSON.stringify(hello));
       if (motionOk) {
         addEventListener("devicemotion", onMotion);

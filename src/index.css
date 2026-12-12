@@ -31,7 +31,8 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .nav { display: flex; gap: clamp(1.5rem, 1rem + 2vw, 3.5rem); align-items: baseline; padding: 1.6rem var(--pad); font-weight: 500; }
 .nav a { text-decoration: none; font-size: 1.05em; }
 .nav a small { display: block; font-size: 0.7em; color: var(--soft); font-weight: 500; }
-.nav a:hover { text-decoration: underline; }
+.nav a:hover span, .nav a[aria-current] span { text-decoration: underline; }
+.nav a[aria-current] span { text-decoration-thickness: 2px; }
 .nav .brand { font-weight: 700; font-size: 1.25em; letter-spacing: -0.01em; margin-right: auto; }
 
 /* hero: the drawn phone with its callouts */
@@ -72,7 +73,6 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .join h2 b { font-weight: 800; }
 .join > div > p { margin-top: 0.8rem; max-width: 52ch; }
 .join .state { margin-top: 1.4rem; }
-.joined { display: inline-block; font-weight: 700; background: var(--signal); color: var(--ink); padding: 0.35rem 0.8rem; border-radius: 8px; }
 .qr-link { display: block; width: clamp(10rem, 6rem + 9vw, 17rem); align-self: center; }
 .qr { display: block; width: 100%; height: auto; border-radius: 10px; }
 
@@ -162,3 +162,50 @@ code, pre { font-family: var(--mono); font-weight: 400; }
 .pp-msg { margin-top: 1.4rem; font-size: 1.15em; line-height: 1.35; }
 .buzzing { outline: 0.5rem solid var(--signal); outline-offset: -0.5rem; }
 @media (prefers-reduced-motion: reduce) { .pp-keys button, .pp-go button, .drawn { transition: none; } .shake { animation: none; } .drawn.tipped { transform: rotate(-9deg); } }
+
+/* the playground (/play): mock C2. The faint grid is from TE's EP sample tool, the reference the owner picked. */
+.play-page { --grid: rgba(22, 23, 24, 0.055); background: linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 28px 28px, var(--ground); min-height: 100svh; overflow-x: clip; /* a turned 3D phone may poke past the edge */ }
+.play { padding: 0 var(--pad) clamp(3rem, 2rem + 3vw, 5rem); }
+.bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.8rem clamp(1.5rem, 1rem + 2vw, 3.5rem); border-block: 1px solid var(--line); padding: 1rem 0; }
+.bar h1 { font-weight: 600; font-size: clamp(1.6rem, 1rem + 1.4vw, 2.8rem); letter-spacing: -0.02em; line-height: 1.05; }
+.bar p { color: var(--soft); margin-right: auto; }
+.play .anatomy { margin-top: clamp(2rem, 1rem + 3vw, 4.5rem); }
+.play .side { gap: 2rem; }
+.val { font-family: var(--mono); font-size: 1.5em; font-weight: 600; color: var(--signal-text); line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.val.idle { color: var(--soft); font-weight: 400; }
+.callout .go { margin-top: 0.6rem; font-size: 0.85em; justify-self: end; }
+.callout.r .go { justify-self: start; }
+.go { font: inherit; font-weight: 700; border: 0; border-radius: 18px; padding: 0.7em 1.1em; background: var(--key); color: var(--ink); text-align: left; cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 10px 18px rgba(0,0,0,.08); transition: transform 120ms ease-out, box-shadow 120ms ease-out; }
+.go { display: inline-block; text-decoration: none; }
+.go code { display: block; font-size: 0.8em; color: var(--soft); margin-top: 0.2em; }
+.joined-box { display: grid; gap: 1.2rem; justify-items: start; align-self: center; }
+.joined-box .pp-ok { margin: 0; font-size: 1.4em; }
+.go:active:not(:disabled) { transform: scale(0.96); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.go:disabled { opacity: 0.55; cursor: not-allowed; }
+.play-centre { display: grid; place-items: center; min-height: clamp(24rem, 14rem + 22vw, 42rem); }
+.play-centre > div { width: 100%; }
+.play-qr { display: grid; gap: 1rem; justify-items: center; text-align: center; text-decoration: none; width: min(100%, 22rem); }
+.play-qr .qr { width: 100%; box-shadow: 0 2px 3px rgba(0,0,0,.12), 0 24px 40px rgba(0,0,0,.14); }
+.play-off { max-width: 26ch; text-align: center; }
+
+/* the 3D phone: the drawing on the front, a back, and slabs for the edge */
+.p3 { perspective: 1800px; padding: 6% 0; }
+.p3-body { --thick: calc(clamp(14rem, 8rem + 14vw, 36rem) * 0.085); position: relative; aspect-ratio: 400 / 820; transform-style: preserve-3d; transition: transform 90ms linear; }
+.p3-face, .p3-back, .p3-slab { position: absolute; inset: 0; border-radius: 16% / 7.8%; backface-visibility: hidden; }
+.p3-face { transform: translateZ(calc(var(--thick) / 2)); }
+.p3-face svg { display: block; width: 100%; height: 100%; }
+.p3-slab { background: #26272b; backface-visibility: visible; }
+.p3-back { transform: rotateY(180deg) translateZ(calc(var(--thick) / 2)); background: linear-gradient(100deg, #34363b, #1e1f22 40%, #2b2d31); box-shadow: inset 0 0 0 1.5px #55575d; }
+.p3-back i { position: absolute; top: 4%; left: 8%; width: 30%; aspect-ratio: 1; border-radius: 22%; background: #17181a; box-shadow: inset 0 0 0 2px #3c3e43; }
+.next { margin: 0 var(--pad); padding: clamp(2.5rem, 2rem + 3vw, 5rem) 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 2rem 3rem; align-items: center; }
+.next h2 { font-weight: 600; font-size: clamp(1.6rem, 1rem + 1.6vw, 3rem); letter-spacing: -0.02em; line-height: 1.05; }
+.next p { max-width: 40ch; margin-top: 0.6rem; }
+.next pre { background: var(--sheet); border-radius: 10px; padding: 1.2rem 1.4rem; font-size: 0.85em; line-height: 1.6; }
+@media (max-width: 900px) {
+  .play-centre { grid-column: 1 / -1; grid-row: 1; min-height: 0; margin-bottom: 2.5rem; }
+  .play-centre > div { width: min(18rem, 70vw); }
+  .callout .go, .callout.r .go { justify-self: start; }
+  .next { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .p3-body, .go { transition: none; } }

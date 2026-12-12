@@ -2,6 +2,11 @@
 // Contracts: PLAN.md, "The contracts". A phone only ever reaches the board whose code it joined (CLAUDE.md rule 1).
 //   wss://<site>/ws?role=board[&public=1] -> { t: "code", code, url }   (public: the site shows its QR)
 //   wss://<site>/ws?role=phone&code=ABCD  -> { t: "status", board, phone }
+//   wss://<site>/ws?role=watch[&tag=T]    -> { t: "watch", code, url }   (the playground, on the demo board only)
+// A watcher gets a private tag in its join link. It sees only phones that joined with that tag: what they send QNX
+// and what QNX sends them. It can ask QNX for two writes on them; QNX does the writing (byodd's "ask").
+// A tag outlives its page by a minute, so the landing page can hand its phone to /play (&tag=T takes it over).
+const KEEP_TAG_MS = 60_000;
 import { randomInt } from "node:crypto";
 import { WebSocketServer } from "ws";
 
@@ -9,16 +14,25 @@ const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O: they read as 1 and 0
 const CAPS = new Set(["motion", "buttons", "screen", "buzz", "torch", "sound"]);
 const FROM_PHONE = new Set(["motion", "button"]);
 const TO_PHONE = new Set(["buzz", "torch", "screen", "sound"]);
-const boards = new Map(); // code -> { ws, phones: Map<id, ws>, next }
+const ASKS = new Set(["buzz", "hello"]);
+const boards = new Map(); // code -> { ws, phones: Map<id, ws>, watchers: Map<tag, ws>, next }
 
 const send = (ws, msg) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(msg));
 const parse = (data) => { try { const m = JSON.parse(data); return m && typeof m.t === "string" ? m : null; } catch { return null; } };
 
+const letters = (n) => Array.from({ length: n }, () => LETTERS[randomInt(LETTERS.length)]).join("");
+
 function newCode() {
   for (;;) {
-    const code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
+    const code = letters(4);
     if (!boards.has(code)) return code;
   }
+}
+
+// A copy for the playground that a phone joined through, if any.
+function watch(board, phone, msg) {
+  const w = phone.tag && board.watchers.get(phone.tag);
+  if (w) send(w, msg);
 }
 
 function origin(req) {
@@ -28,18 +42,22 @@ function origin(req) {
 
 function onBoard(ws, req, open) {
   const code = newCode();
-  const board = { ws, phones: new Map(), next: 1, open, url: `${origin(req)}/j/${code}` };
+  const board = { ws, phones: new Map(), watchers: new Map(), next: 1, open, url: `${origin(req)}/j/${code}` };
   boards.set(code, board);
   send(ws, { t: "code", code, url: board.url });
   ws.on("message", (data) => {
     const m = parse(data);
     if (!m || !TO_PHONE.has(m.t)) return;
     const phone = board.phones.get(String(m.phone));
-    if (phone) send(phone, m);
+    if (!phone) return;
+    send(phone, m);
+    watch(board, phone, m);
+    if (m.t === "screen") phone.lastScreen = m; // for a playground that takes over later
   });
   ws.on("close", () => {
     boards.delete(code);
     for (const phone of board.phones.values()) { send(phone, { t: "status", board: "gone" }); phone.close(4000, "board gone"); }
+    for (const w of board.watchers.values()) if (w) { send(w, { t: "status", board: "gone" }); w.close(4000, "board gone"); }
   });
 }
 
@@ -54,17 +72,53 @@ function onPhone(ws, code) {
       if (m.t !== "hello") return;
       id = String(board.next++);
       board.phones.set(id, ws);
+      if (typeof m.watch === "string" && board.watchers.has(m.watch.toUpperCase())) ws.tag = m.watch.toUpperCase();
       const caps = Array.isArray(m.caps) ? m.caps.filter((c) => CAPS.has(c)) : [];
       const kind = ["android", "iphone"].includes(m.kind) ? m.kind : "other";
-      send(board.ws, { t: "joined", phone: id, caps, kind });
+      ws.joined = { t: "joined", phone: id, caps, kind };
+      send(board.ws, ws.joined);
+      watch(board, ws, ws.joined);
       return send(ws, { t: "status", board: "live", phone: id });
     }
-    if (FROM_PHONE.has(m.t)) send(board.ws, { ...m, phone: id });
+    if (!FROM_PHONE.has(m.t)) return;
+    send(board.ws, { ...m, phone: id });
+    watch(board, ws, { ...m, phone: id });
+    if (m.t === "button") { ws.held ??= new Set(); m.down ? ws.held.add(m.id) : ws.held.delete(m.id); } // for a takeover
   });
   ws.on("close", () => {
     if (id === null || board.phones.get(id) !== ws) return;
     board.phones.delete(id);
     send(board.ws, { t: "left", phone: id, reason: ws.timedOut ? "timeout" : "closed" });
+    watch(board, ws, { t: "left", phone: id });
+  });
+}
+
+function onWatch(ws, want) {
+  const demo = [...boards.entries()].find(([, b]) => b.open);
+  if (!demo) { send(ws, { t: "status", board: "gone" }); return ws.close(4404, "the demo board is off"); }
+  const [code, board] = demo;
+  let tag = want && board.watchers.has(want) ? want : undefined;
+  const before = tag && board.watchers.get(tag);
+  if (!tag) do tag = letters(6); while (board.watchers.has(tag));
+  board.watchers.set(tag, ws);
+  before?.close(4001, "another page took this tag"); // the newest page wins
+  send(ws, { t: "watch", code, url: `${board.url}/${tag}` });
+  for (const phone of board.phones.values()) if (phone.tag === tag) {
+    send(ws, phone.joined);
+    if (phone.lastScreen) send(ws, phone.lastScreen);
+    for (const b of phone.held ?? []) send(ws, { t: "button", id: b, down: true, phone: phone.joined.phone });
+  }
+  let last = 0;
+  ws.on("message", (data) => {
+    const m = parse(data);
+    if (!m || m.t !== "ask" || !ASKS.has(m.what) || Date.now() - last < 250) return; // 250 ms: no flood of buzzes
+    last = Date.now();
+    for (const [id, phone] of board.phones) if (phone.tag === tag) send(board.ws, { t: "ask", phone: id, what: m.what });
+  });
+  ws.on("close", () => {
+    if (board.watchers.get(tag) !== ws) return;
+    board.watchers.set(tag, null);
+    setTimeout(() => board.watchers.get(tag) === null && board.watchers.delete(tag), KEEP_TAG_MS).unref();
   });
 }
 
@@ -81,7 +135,8 @@ export function attachRelay(server) {
       const role = url.searchParams.get("role");
       if (role === "board") onBoard(ws, req, url.searchParams.get("public") === "1");
       else if (role === "phone") onPhone(ws, (url.searchParams.get("code") ?? "").toUpperCase());
-      else ws.close(4400, "role must be board or phone");
+      else if (role === "watch") onWatch(ws, (url.searchParams.get("tag") ?? "").toUpperCase());
+      else ws.close(4400, "role must be board, phone or watch");
     });
   });
   // A phone that sleeps mid-connection never says goodbye; the ping finds it. QNX's own dropout timer is faster.

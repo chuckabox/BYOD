@@ -1,0 +1,84 @@
+// The playground's link to the relay (role=watch, PLAN.md "The contracts"): a join link with a private tag, and
+// everything about the one phone that joined through it. Used by /play and by the landing page's QR, which hands
+// its tag to /play so the same phone carries on there.
+import { useEffect, useRef, useState } from "react";
+import type { Ask, ToWatcher } from "./protocol.ts";
+import type { Orientation } from "./Phone3D.tsx";
+
+export const QUIET_MS = 2000; // no word from the phone for this long: say so, never show its old numbers as current
+export type Live = {
+  phone: string;
+  o?: Orientation;
+  tilt?: string;
+  held: Set<string>;
+  screen: string[];
+  buzz?: { ms: number; at: number };
+  seen: number;
+  shake: number;
+};
+export type State =
+  | { stage: "finding" | "off" }
+  | { stage: "waiting" | "left"; url: string }
+  | { stage: "live"; url: string; live: Live };
+
+
+// tag: carry on with a tag from the landing page (/play#TAG); the relay keeps one for a minute after its page closes.
+export function useWatcher(tag?: string) {
+  const [state, setState] = useState<State>({ stage: "finding" });
+  const ws = useRef<WebSocket>(null);
+  const alpha0 = useRef<number>(undefined);
+
+  useEffect(() => {
+    let retry: ReturnType<typeof setTimeout>;
+    let url = "";
+    let done = false;
+    const connect = () => {
+      const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?role=watch${tag ? `&tag=${tag}` : ""}`);
+      ws.current = socket;
+      socket.onmessage = (e) => {
+        const m = JSON.parse(e.data) as ToWatcher;
+        setState((s) => {
+          if (m.t === "watch") return { stage: "waiting", url: (url = m.url) };
+          if (m.t === "status") return { stage: "off" };
+          if (m.t === "joined") {
+            alpha0.current = undefined;
+            return { stage: "live", url, live: { phone: m.phone, held: new Set(), screen: [], seen: Date.now(), shake: 0 } };
+          }
+          if (s.stage !== "live" || ("phone" in m && m.phone !== s.live.phone)) return s;
+          if (m.t === "left") return { stage: "left", url };
+          const live = { ...s.live, seen: Date.now() };
+          if (m.t === "motion") {
+            alpha0.current ??= m.alpha; // start facing us, whichever way the phone pointed when it joined
+            live.o = { alpha: m.alpha - alpha0.current, beta: m.beta, gamma: m.gamma };
+            live.tilt = `${m.beta.toFixed(1)} ${m.gamma.toFixed(1)}`;
+          } else if (m.t === "button") {
+            live.held = new Set(live.held);
+            if (m.down) live.held.add(m.id.toLowerCase());
+            else live.held.delete(m.id.toLowerCase());
+          } else if (m.t === "screen") {
+            live.screen = m.text.split("\n").slice(0, 8).map((l) => l.slice(0, 32));
+          } else if (m.t === "buzz") {
+            live.buzz = { ms: m.ms, at: Date.now() };
+            live.shake++;
+          }
+          return { ...s, live };
+        });
+      };
+      socket.onclose = () => {
+        if (done) return;
+        setState({ stage: "off" });
+        retry = setTimeout(connect, 5000); // our QNX may come back; a new tag means a new QR
+      };
+    };
+    connect();
+    return () => { done = true; clearTimeout(retry); ws.current?.close(); };
+  }, []);
+
+  const ask = (what: Ask["what"]) => {
+    const m: Ask = { t: "ask", what };
+    if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(m));
+  };
+  return { state, ask };
+}
+
+export const tagOf = (url: string) => url.split("/").pop() ?? "";

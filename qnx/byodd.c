@@ -6,6 +6,8 @@
 //   /dev/phone/<n>/buzz     write: milliseconds to vibrate (1 to 2000)
 //   /dev/phone/<n>/screen   write: text to show on the phone
 // A phone that left, or sent nothing for -t ms, reads as gone (EHOSTDOWN), never as old numbers (CLAUDE.md rule 2).
+// The playground (/play) can ask for two writes on the phone that joined through it: buzz 300, or "hello from QNX"
+// on its screen. byodd does them through the same code as a write to those files.
 //
 //   byodd [-p] [-t ms] [-c ca.pem] ws://192.168.56.1:3000      (or wss://<site>)
 // -p: the site shows this board's QR (the demo board); without it the code stays on this QNX.
@@ -55,6 +57,8 @@ static struct file pair_file;
 static struct phone phones[MAX_PHONES + 1];
 static char pair_text[4096] = "waiting for the relay\n";
 static unsigned timeout_ms = 1500; // a calibration knob: how long silence means a phone is gone
+
+static int to_phone(struct phone *p, enum kind kind, char *data);
 
 static uint64_t now_ms(void) {
     struct timespec t;
@@ -174,6 +178,12 @@ static void on_message(const char *m) {
     } else if (!strcmp(t, "motion")) {
         if (!num_field(m, "beta", &p->beta) && !num_field(m, "gamma", &p->gamma)) p->has_tilt = 1;
         p->last_ms = now_ms();
+    } else if (!strcmp(t, "ask")) {
+        // The playground asks for one of two writes on the phone that joined through it (the relay checks that).
+        char what[8], buzz[] = "300", hello[] = "hello from QNX";
+        if (str_field(m, "what", what, sizeof what)) return;
+        int err = !strcmp(what, "buzz") ? to_phone(p, BUZZ, buzz) : !strcmp(what, "hello") ? to_phone(p, SCREEN, hello) : EINVAL;
+        printf("phone %d: the playground asked for %s: %s\n", p->id, what, err ? strerror(err) : "done");
     } else if (!strcmp(t, "button")) {
         char id[4];
         const char *down = field(m, "down");
@@ -280,24 +290,30 @@ static int io_write(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb) {
     if (n >= sizeof data) return EFBIG;
     if (resmgr_msgget(ctp, data, n, sizeof msg->i) == -1) return errno;
     data[n] = 0;
-    if (!f->phone->live) return EHOSTDOWN;
+    if ((sts = to_phone(f->phone, f->kind, data)) != EOK) return sts;
+    _IO_SET_WRITE_NBYTES(ctp, n);
+    return EOK;
+}
 
+// A write to a phone's buzz or screen file, sent on to the phone. The playground's asks come here too, so its
+// "buzz it" does exactly what `echo 300 > /dev/phone/1/buzz` does.
+static int to_phone(struct phone *p, enum kind kind, char *data) {
+    if (!p->live) return EHOSTDOWN;
     char out[1024];
-    if (f->kind == BUZZ) {
+    if (kind == BUZZ) {
         long ms = strtol(data, NULL, 10);
         if (ms < 1 || ms > 2000) return EINVAL;
-        snprintf(out, sizeof out, "{\"t\":\"buzz\",\"phone\":\"%d\",\"ms\":%ld}", f->phone->id, ms);
-    } else if (f->kind == SCREEN) {
-        char text[sizeof data * 2];
-        if (n && data[n - 1] == '\n') data[n - 1] = 0; // echo adds one
-        if (json_str(text, sizeof text, data, strlen(data))) return EFBIG;
-        snprintf(out, sizeof out, "{\"t\":\"screen\",\"phone\":\"%d\",\"text\":\"%s\"}", f->phone->id, text);
+        snprintf(out, sizeof out, "{\"t\":\"buzz\",\"phone\":\"%d\",\"ms\":%ld}", p->id, ms);
+    } else if (kind == SCREEN) {
+        char text[1024 - 64];
+        size_t n = strlen(data);
+        if (n && data[n - 1] == '\n') data[--n] = 0; // echo adds one
+        if (json_str(text, sizeof text, data, n)) return EFBIG;
+        snprintf(out, sizeof out, "{\"t\":\"screen\",\"phone\":\"%d\",\"text\":\"%s\"}", p->id, text);
     } else {
         return EBADF;
     }
-    if (ws_send(&ws, out)) return EIO;
-    _IO_SET_WRITE_NBYTES(ctp, n);
-    return EOK;
+    return ws_send(&ws, out) ? EIO : EOK;
 }
 
 int main(int argc, char **argv) {

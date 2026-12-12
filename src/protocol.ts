@@ -3,8 +3,8 @@ export type Cap = "motion" | "buttons" | "screen" | "buzz" | "torch" | "sound";
 export type PhoneId = string;
 
 // phone -> relay
-export type Hello = { t: "hello"; caps: Cap[]; kind: "android" | "iphone" | "other" };
-export type Motion = { t: "motion"; seq: number; ms: number; ax: number; ay: number; az: number; beta: number; gamma: number };
+export type Hello = { t: "hello"; caps: Cap[]; kind: "android" | "iphone" | "other"; watch?: string }; // watch: the playground's tag
+export type Motion = { t: "motion"; seq: number; ms: number; ax: number; ay: number; az: number; alpha: number; beta: number; gamma: number };
 export type Button = { t: "button"; id: "A" | "B" | "C" | "D"; down: boolean };
 
 // board -> relay -> phone
@@ -16,4 +16,11 @@ export type Sound = { t: "sound"; phone: PhoneId; hz: number; ms: number };
 export type Status = { t: "status"; board: "live" | "gone"; phone?: PhoneId };
 
 export type ToPhone = Buzz | Torch | Screen | Sound | Status;
+
+// the playground (role=watch) <-> relay. It hears only phones that joined with its tag.
+export type Watch = { t: "watch"; code: string; url: string }; // url: the join link with the tag on the end
+export type Joined = { t: "joined"; phone: PhoneId; caps: Cap[]; kind: Hello["kind"] };
+export type Left = { t: "left"; phone: PhoneId };
+export type ToWatcher = Watch | Joined | Left | Status | ((Motion | Button) & { phone: PhoneId }) | Buzz | Torch | Screen | Sound;
+export type Ask = { t: "ask"; what: "buzz" | "hello" }; // QNX does the write (byodd), never the relay
 export type SiteStatus = { live: boolean; phones: number; join?: { code: string; url: string } }; // join: the demo board

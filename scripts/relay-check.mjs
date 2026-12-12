@@ -79,7 +79,68 @@ assert.deepEqual(status(), { live: false, phones: 0 });
 const demo = open("role=board&public=1");
 const codeD = await demo.next();
 assert.deepEqual(status(), { live: true, phones: 0, join: { code: codeD.code, url: codeD.url } });
+
+// The playground watches the demo board through a private tag in its join link.
+const w = open("role=watch");
+const wj = await w.next();
+assert.equal(wj.t, "watch");
+assert.equal(wj.code, codeD.code);
+const tag = wj.url.split("/").pop();
+assert.match(tag, /^[A-HJ-NP-Z]{6}$/);
+assert.equal(wj.url, `${codeD.url}/${tag}`);
+// A phone without the tag joins the same board: the watcher never hears of it (rule 1).
+const other = open(`role=phone&code=${codeD.code}`);
+await new Promise((r) => other.on("open", r));
+other.json({ t: "hello", caps: ["buttons"], kind: "other" });
+await demo.next(); await other.next();
+other.json({ t: "button", id: "B", down: true });
+await demo.next();
+await nothingFor(w);
+// The tagged phone: the watcher sees its join, what it sends QNX and what QNX sends it.
+const mine = open(`role=phone&code=${codeD.code}`);
+await new Promise((r) => mine.on("open", r));
+mine.json({ t: "hello", caps: ["buttons", "buzz"], kind: "android", watch: tag.toLowerCase() });
+assert.deepEqual(await demo.next(), { t: "joined", phone: "2", caps: ["buttons", "buzz"], kind: "android" });
+assert.deepEqual(await w.next(), { t: "joined", phone: "2", caps: ["buttons", "buzz"], kind: "android" });
+await mine.next();
+mine.json({ t: "button", id: "A", down: true });
+assert.deepEqual(await demo.next(), { t: "button", id: "A", down: true, phone: "2" });
+assert.deepEqual(await w.next(), { t: "button", id: "A", down: true, phone: "2" });
+// An ask goes to QNX for the watcher's own phone only, and never straight to the phone.
+w.json({ t: "ask", what: "buzz" });
+assert.deepEqual(await demo.next(), { t: "ask", phone: "2", what: "buzz" });
+await nothingFor(mine, 100);
+w.json({ t: "ask", what: "rm -rf" });
+await nothingFor(demo);
+demo.json({ t: "buzz", phone: "2", ms: 300 });
+assert.deepEqual(await mine.next(), { t: "buzz", phone: "2", ms: 300 });
+assert.deepEqual(await w.next(), { t: "buzz", phone: "2", ms: 300 });
+await nothingFor(other, 100);
+// The landing page hands its tag to /play: the page closes, a new watcher takes the tag and the same phone.
+demo.json({ t: "screen", phone: "2", text: "hello from QNX" });
+await mine.next(); await w.next();
+w.close();
+await w.closed;
+const w2 = open(`role=watch&tag=${tag}`);
+assert.deepEqual(await w2.next(), { t: "watch", code: codeD.code, url: wj.url });
+assert.deepEqual(await w2.next(), { t: "joined", phone: "2", caps: ["buttons", "buzz"], kind: "android" });
+assert.deepEqual(await w2.next(), { t: "screen", phone: "2", text: "hello from QNX" });
+assert.deepEqual(await w2.next(), { t: "button", id: "A", down: true, phone: "2" }); // still held from before
+mine.json({ t: "button", id: "A", down: false });
+await demo.next();
+assert.deepEqual(await w2.next(), { t: "button", id: "A", down: false, phone: "2" });
+// A made-up tag gets a fresh one, and no phone.
+const w3 = open("role=watch&tag=QQQQQQ");
+const w3j = await w3.next();
+assert.notEqual(w3j.url.split("/").pop(), "QQQQQQ");
+await nothingFor(w3, 100);
+w3.close();
+mine.close();
+assert.deepEqual(await w2.next(), { t: "left", phone: "2" });
+other.close();
+await demo.next(); await demo.next();
 demo.close();
+assert.deepEqual(await w2.next(), { t: "status", board: "gone" });
 await demo.closed;
 await new Promise((r) => setTimeout(r, 50));
 

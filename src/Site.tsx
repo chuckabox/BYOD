@@ -1,9 +1,10 @@
 // The site at /: the spec sheet (DESIGN.md). Says "live" only while a real QNX board is connected (CLAUDE.md rule 4).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { SiteStatus } from "./protocol.ts";
 import { PhoneDrawing } from "./PhoneDrawing.tsx";
 import { HeroShell, useHeroShell } from "./HeroShell.tsx";
 import { JoinQR } from "./JoinQR.tsx";
+import { tagOf, useWatcher } from "./useWatcher.ts";
 
 const REPO = "https://github.com/chuckabox/QNX-Hackathon";
 // Runs as it is on QNX's shell with today's byodd.
@@ -30,20 +31,17 @@ function useStatus() {
   return s;
 }
 
-// "phone N just joined" for a few seconds whenever the demo board's phone count goes up.
-function useJustJoined(phones: number) {
-  const [just, setJust] = useState<number>();
-  const last = useRef(phones);
-  useEffect(() => {
-    if (phones > last.current) {
-      setJust(phones);
-      const t = setTimeout(() => setJust(undefined), 6000);
-      last.current = phones;
-      return () => clearTimeout(t);
-    }
-    last.current = phones;
-  }, [phones]);
-  return just;
+// The site's nav, on / and /play. Only a link's name is underlined, never its small line.
+export function Nav({ here }: { here?: "play" }) {
+  return (
+    <nav className="nav">
+      <a className="brand" href="/">BYOD</a>
+      <a href="/#setup"><span>set it up</span><small>from QNX to your phone</small></a>
+      <a href="/play" aria-current={here === "play" ? "page" : undefined}><span>playground</span><small>your phone, live</small></a>
+      <a href={REPO}><span>codelab</span><small>hardware 101</small></a>
+      <a href={REPO}><span>source</span><small>github, MIT</small></a>
+    </nav>
+  );
 }
 
 function Callout({ name, what, file, side, on }: { name: string; what: string; file: string; side: "l" | "r"; on: boolean }) {
@@ -60,7 +58,7 @@ export function Site() {
   const status = useStatus();
   const phones = status?.phones ?? 0;
   const hero = useHeroShell();
-  const just = useJustJoined(phones);
+  const { state: mine } = useWatcher(); // the QR carries a tag, so this page knows when your phone joins
   const relay = location.origin.replace(/^http/, "ws");
   const why = (
     <section className="why" aria-labelledby="why">
@@ -75,7 +73,9 @@ export function Site() {
     <section className="join" aria-live="polite">
       <div>
         <h2>try it on our QNX. <b>bring your own device.</b></h2>
-        {status?.join ? (
+        {mine.stage === "live" ? (
+          <p>Your phone is a board on our QNX now. Tip it or tap a key, and watch QNX see it in the playground.</p>
+        ) : "url" in mine ? (
           <p>Point your phone's camera at this code and tap join. Your phone becomes the next board for the QNX on our PC, and QNX says hello on its screen.</p>
         ) : (
           <p>Our QNX runs on our own PC (its licence keeps it off rented cloud servers), so it isn't always on. When it is, its code shows here for you to scan. Or set up your own below.</p>
@@ -84,20 +84,19 @@ export function Site() {
           <i aria-hidden="true" />
           {status === undefined ? "checking for QNX" : status.live ? `QNX 8.0 is live right now, ${phones} ${phones === 1 ? "phone" : "phones"} joined` : "QNX is off right now"}
         </p>
-        {just && <p className="joined">phone {just} just joined</p>}
       </div>
-      {status?.join && <a className="qr-link" href={status.join.url}><JoinQR url={status.join.url} /></a>}
+      {mine.stage === "live" ? (
+        <div className="joined-box">
+          <p className="pp-ok"><i aria-hidden="true" />connected. you're phone {mine.live.phone}.</p>
+          <a className="go" href={`/play#${tagOf(mine.url)}`}>see your phone live<code>in the playground, with QNX</code></a>
+        </div>
+      ) : "url" in mine && <a className="qr-link" href={mine.url}><JoinQR url={mine.url} /></a>}
     </section>
   );
 
   return (
     <>
-      <nav className="nav">
-        <a className="brand" href="/">BYOD</a>
-        <a href="#setup">set it up<small>from QNX to your phone</small></a>
-        <a href={REPO}>codelab<small>hardware 101</small></a>
-        <a href={REPO}>source<small>github, MIT</small></a>
-      </nav>
+      <Nav />
 
       <main>
         <section className="stage" aria-labelledby="hero">
