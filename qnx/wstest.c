@@ -17,7 +17,9 @@ int main(int argc, char **argv) {
     if (argc > 2 && ws_send(&ws, argv[2]) == 0) printf("sent: %s\n", argv[2]);
     alarm(30); // a test, not a daemon
     char buf[4096];
-    while (ws_recv(&ws, buf, sizeof buf) >= 0) {
+    int n;
+    while ((n = ws_recv(&ws, buf, sizeof buf)) >= 0) {
+        if (!n) continue; // a ping
         printf("got: %s\n", buf);
         fflush(stdout);
         char phone[16], out[128];

@@ -19,6 +19,7 @@ struct _iofunc_ocb;
 #include "qrcodegen.h"
 #include <ctype.h>
 #include <errno.h>
+#include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -199,15 +200,38 @@ static void on_message(const char *m) {
     fflush(stdout);
 }
 
+// A dropped network never sends a close, so byodd checks the link itself: a QNX timer sends a pulse into this
+// same dispatch loop every TICK_S, byodd sends the relay a heartbeat, and the relay's answer (or anything else from
+// it) counts as word from it. Silence for QUIET_S means the link is dead: byodd quits, and run.sh starts a fresh one
+// with a new code. The relay drops a board whose heartbeats stop, so the site stops saying live. (WebSocket pings
+// can't do this job: Render's proxy answers them itself.)
+#define TICK_S 5
+#define QUIET_S 20
+static uint64_t heard_ms;
+
+static int on_tick(message_context_t *ctp, int code, unsigned flags, void *handle) {
+    if (now_ms() - heard_ms > QUIET_S * 1000) {
+        fprintf(stderr, "byodd: no word from the relay for %d s\n", QUIET_S);
+        exit(1);
+    }
+    if (ws_send(&ws, "{\"t\":\"beat\"}")) {
+        fprintf(stderr, "byodd: lost the relay\n");
+        exit(1);
+    }
+    return 0;
+}
+
 static int on_relay(select_context_t *ctp, int fd, unsigned flags, void *handle) {
     char buf[4096];
+    heard_ms = now_ms();
     do {
-        if (ws_recv(&ws, buf, sizeof buf) < 0) {
-            // ponytail: no reconnect yet; the phones' links die with this board anyway
+        int n = ws_recv(&ws, buf, sizeof buf);
+        if (n < 0) {
+            // The phones' links die with this board anyway, so quitting loses nothing; run.sh starts a new board.
             fprintf(stderr, "byodd: lost the relay\n");
             exit(1);
         }
-        on_message(buf);
+        if (n) on_message(buf);
     } while (ws.ssl && SSL_pending(ws.ssl) > 0); // TLS may hold whole messages the socket no longer signals
     return 0;
 }
@@ -332,6 +356,7 @@ int main(int argc, char **argv) {
     char url[512];
     snprintf(url, sizeof url, "%s/ws?role=board%s", argv[optind], open ? "&public=1" : "");
     if (ws_open(&ws, url, ca)) return 1;
+    heard_ms = now_ms();
 
     if (!(dpp = dispatch_create())) { perror("byodd: dispatch_create"); return 1; }
     iofunc_func_init(_RESMGR_CONNECT_NFUNCS, &connect_funcs, _RESMGR_IO_NFUNCS, &io_funcs);
@@ -340,6 +365,16 @@ int main(int argc, char **argv) {
     attach(&pair_file, PAIR, NULL, "/dev/phone/pair", 0444);
     if (select_attach(dpp, NULL, ws.fd, SELECT_FLAG_READ | SELECT_FLAG_REARM, on_relay, NULL) == -1) {
         perror("byodd: select_attach");
+        return 1;
+    }
+    // The link check: a repeating timer whose pulse arrives in this loop like any other message.
+    struct sigevent ev;
+    timer_t tick;
+    int code = pulse_attach(dpp, MSG_FLAG_ALLOC_PULSE, 0, on_tick, NULL), coid = message_connect(dpp, MSG_FLAG_SIDE_CHANNEL);
+    SIGEV_PULSE_INIT(&ev, coid, SIGEV_PULSE_PRIO_INHERIT, code, 0);
+    struct itimerspec every = {{TICK_S, 0}, {TICK_S, 0}};
+    if (code == -1 || coid == -1 || timer_create(CLOCK_MONOTONIC, &ev, &tick) || timer_settime(tick, 0, &every, NULL)) {
+        perror("byodd: the link check's timer");
         return 1;
     }
     dispatch_context_t *ctp = dispatch_context_alloc(dpp);

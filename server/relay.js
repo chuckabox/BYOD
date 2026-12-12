@@ -15,6 +15,7 @@ const CAPS = new Set(["motion", "buttons", "screen", "buzz", "torch", "sound"]);
 const FROM_PHONE = new Set(["motion", "button"]);
 const TO_PHONE = new Set(["buzz", "torch", "screen", "sound"]);
 const ASKS = new Set(["buzz", "hello"]);
+const BEAT_GONE_MS = 20_000;
 const boards = new Map(); // code -> { ws, phones: Map<id, ws>, watchers: Map<tag, ws>, next }
 
 const send = (ws, msg) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(msg));
@@ -47,6 +48,7 @@ function onBoard(ws, req, open) {
   send(ws, { t: "code", code, url: board.url });
   ws.on("message", (data) => {
     const m = parse(data);
+    if (m?.t === "beat") { board.beat = Date.now(); return send(ws, { t: "beat" }); } // byodd's link check
     if (!m || !TO_PHONE.has(m.t)) return;
     const phone = board.phones.get(String(m.phone));
     if (!phone) return;
@@ -140,6 +142,11 @@ export function attachRelay(server) {
     });
   });
   // A phone that sleeps mid-connection never says goodbye; the ping finds it. QNX's own dropout timer is faster.
+  // A board that sends heartbeats (byodd does, every 5 s) and then stops is gone, even if its socket looks open:
+  // Render's proxy answers our pings itself, so they can't tell. Dropping it turns the site's "live" off (rule 4).
+  setInterval(() => {
+    for (const b of boards.values()) if (b.beat && Date.now() - b.beat > BEAT_GONE_MS) b.ws.terminate();
+  }, 5000).unref();
   setInterval(() => {
     for (const ws of wss.clients) {
       if (!ws.isAlive) { ws.timedOut = true; ws.terminate(); continue; }

@@ -55,6 +55,10 @@ assert.deepEqual(await p1.next(), { t: "status", board: "live", phone: "1" });
 p1.json({ t: "motion", phone: "7", seq: 0, ms: 5, ax: 0, ay: 9.8, az: 0, beta: 10, gamma: -5 });
 assert.deepEqual(await a.next(), { t: "motion", phone: "1", seq: 0, ms: 5, ax: 0, ay: 9.8, az: 0, beta: 10, gamma: -5 });
 
+// byodd's heartbeat is answered, so it knows the relay itself is there.
+a.json({ t: "beat" });
+assert.deepEqual(await a.next(), { t: "beat" });
+
 // The board buzzes its phone.
 a.json({ t: "buzz", phone: "1", ms: 300 });
 assert.deepEqual(await p1.next(), { t: "buzz", phone: "1", ms: 300 });

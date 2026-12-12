@@ -14,7 +14,8 @@ typedef struct {
 // Returns 0, or -1 with a message on stderr.
 int ws_open(ws_t *ws, const char *url, const char *cafile);
 int ws_send(ws_t *ws, const char *text);
-// Waits for the next text message, answering pings on the way. Returns its length (buf is NUL-terminated),
-// or -1 when the connection closed or failed.
+// Reads one frame. A text message returns its length (buf is NUL-terminated). Any other frame returns 0: a ping
+// is answered first, so a caller in an event loop is never stuck waiting here for the next real message.
+// Returns -1 when the connection closed or failed.
 int ws_recv(ws_t *ws, char *buf, size_t cap);
 void ws_close(ws_t *ws);

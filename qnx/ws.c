@@ -55,7 +55,7 @@ static int send_frame(ws_t *ws, int op, const void *data, size_t n) {
 int ws_send(ws_t *ws, const char *text) { return send_frame(ws, 1, text, strlen(text)); }
 
 int ws_recv(ws_t *ws, char *buf, size_t cap) {
-    for (;;) {
+    {
         unsigned char h[2];
         if (io_read(ws, h, 2)) return -1;
         int op = h[0] & 0x0f;
@@ -66,9 +66,9 @@ int ws_recv(ws_t *ws, char *buf, size_t cap) {
         if (io_read(ws, buf, (size_t)n)) return -1;
         buf[n] = 0;
         if (op == 1) return (int)n;           // text
-        if (op == 9) { if (send_frame(ws, 10, buf, (size_t)n)) return -1; } // ping -> pong
-        else if (op == 8) return -1;          // close
-        // pong, binary and continuation frames are not used by the relay: skip them
+        if (op == 9) return send_frame(ws, 10, buf, (size_t)n) ? -1 : 0; // ping -> pong
+        if (op == 8) return -1;               // close
+        return 0;                             // pong, binary, continuation: the relay doesn't use them
     }
 }
 
