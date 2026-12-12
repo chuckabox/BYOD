@@ -2,11 +2,11 @@
 
 # BYOD
 
-No board? Your phone is one. Scan a code and QNX 8.0 gets a button, a light, a buzzer, a screen and a tilt sensor,
+Bring your own device. No microcontroller? Your phone is one. Scan a code and QNX 8.0 gets a button, a light, a buzzer, a screen and a tilt sensor,
 so you can start building hardware today.
 
 - Try it: [byod-va9q.onrender.com/play](https://byod-va9q.onrender.com/play), the playground
-- Learn it: [Hardware 101 on QNX 8.0, with your phone as the board](https://byod-va9q.onrender.com/codelab), our codelab (the same steps are in [docs/byod-hardware-101.md](docs/byod-hardware-101.md))
+- Learn it: [Hardware 101 on QNX 8.0, with your phone as the microcontroller](https://byod-va9q.onrender.com/codelab), our codelab (the same steps are in [docs/byod-hardware-101.md](docs/byod-hardware-101.md))
 
 There's nothing to sign up for. Open the playground and scan its code with your phone (Android Chrome does
 everything; an iPhone can't buzz or light its torch from a web page). No phone to hand? Drag the drawn demo phone
@@ -68,10 +68,10 @@ root,deny,able=byod/write`) was refused too.
 ## Why QNX
 
 BYOD is for the people QNX Everywhere's free licence is for: students, university courses, hobbyists and hackathon
-teams, many of them on a QNX virtual machine with no board at all.
+teams, many of them on a QNX virtual machine with no microcontroller at all.
 
 - What they learn is how QNX hardware works. A real QNX driver is a resource manager too, so a program written
-  against `/dev/phone/1/torch` uses the same `open()`, `read()`, `write()` and `select()` it would on a board. Moving
+  against `/dev/phone/1/torch` uses the same `open()`, `read()`, `write()` and `select()` it would on real hardware. Moving
   to real hardware later changes the path, not the program.
 - The part a program relies on is bounded. byodd's dropout check runs on a timer pulse at a fixed priority above a
   normal program's, so a busy program at normal priority can't hold it up, and a program learns that its phone is
@@ -83,8 +83,8 @@ teams, many of them on a QNX virtual machine with no board at all.
 
 ## Hardware 101
 
-These are the four programs most people write on their first board, as plain QNX programs with your phone as the
-board. Each is a short C file in `qnx/examples/`, and each also works as a one-line shell loop. We ran all four on our
+These are the four programs most people write on their first microcontroller, as plain QNX programs with your phone as
+the microcontroller. Each is a short C file in `qnx/examples/`, and each also works as a one-line shell loop. We ran all four on our
 QNX against a Pixel phone (12 Dec 2026).
 
 1. Blink an LED (`qnx/examples/blink.c`): the phone's torch goes on and off every half second.
@@ -92,7 +92,7 @@ QNX against a Pixel phone (12 Dec 2026).
 3. A tilt alarm (`qnx/examples/tilt_alarm.c`): tip the phone past 30 degrees and it buzzes until you level it.
 4. A buzzer (`qnx/examples/buzzer.c`): a scale up and back down on the phone's speaker.
 
-Our codelab, [Hardware 101 on QNX 8.0, with your phone as the board](docs/byod-hardware-101.md), goes through all
+Our codelab, [Hardware 101 on QNX 8.0, with your phone as the microcontroller](docs/byod-hardware-101.md), goes through all
 four from a bare Windows PC: QNX in VirtualBox, pairing the phone, the shell, then the C. The playground runs the
 same programs on our QNX for your phone, plus two for fun: `keys.c` (a to d play notes) and `theremin.c` (tip the
 phone and the pitch follows).
@@ -154,17 +154,17 @@ flowchart LR
 
 The part that took longest was knowing when the link had died. Render's proxy answers WebSocket pings itself, so a
 QNX that had frozen or lost its network still looked connected, and the site kept saying "live". Now byodd sends
-the relay a heartbeat on a QNX timer pulse, and the relay drops a board whose heartbeat stops. byodd quits when the
+the relay a heartbeat on a QNX timer pulse, and the relay drops a QNX whose heartbeat stops. byodd quits when the
 relay stops answering, and `qnx/run.sh` starts a fresh one. We tested it by cutting the VM's internet and resetting
 it (`qnx/README.md` has the details).
 
 ## Other ways to get a phone's sensors
 
 - [PhoneHAT](https://github.com/samarthkumble/phonehat), also at this hackathon, makes the phone's motion look like
-  an I2C sensor chip to QNX, with air drums and a codelab. BYOD is the whole board, output as
+  an I2C sensor chip to QNX, with air drums and a codelab. BYOD is the whole microcontroller, output as
   well as input: QNX writes to the phone's screen, buzzer, torch and speaker and reads its buttons, and BYOD pairs
   phones by QR code, takes several at once and reports dropouts.
-- Ghostboard, at this hackathon too, simulates a Raspberry Pi's hardware so QNX's samples run with no board. Its
+- Ghostboard, at this hackathon too, simulates a Raspberry Pi's hardware so QNX's samples run with no Raspberry Pi. Its
   numbers are made up, and BYOD's come from a real phone in a real hand.
 - Arduino Cloud's IoT Remote app can send a phone's sensors to Arduino's cloud, for its dashboards and other
   Arduino devices. Nothing there reaches a program on QNX.

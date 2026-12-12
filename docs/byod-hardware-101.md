@@ -1,6 +1,6 @@
 id: byod-hardware-101
-title: Hardware 101 on QNX 8.0, with your phone as the board
-summary: Blink an LED, read a button, build a tilt alarm and play a buzzer on QNX 8.0, with the phone in your pocket as the hardware, so there's no board to buy and nothing to wire.
+title: Hardware 101 on QNX 8.0, with your phone as the microcontroller
+summary: Blink an LED, read a button, build a tilt alarm and play a buzzer on QNX 8.0, with the phone in your pocket as the hardware, so there's no microcontroller to buy and nothing to wire.
 categories: Getting Started, Camera & Sensors
 tags: beginner
 platforms: VirtualBox
@@ -10,13 +10,13 @@ status: published
 authors: The BYOD team
 feedback_link: https://github.com/chuckabox/QNX-Hackathon/issues
 
-# Hardware 101 on QNX 8.0, with your phone as the board
+# Hardware 101 on QNX 8.0, with your phone as the microcontroller
 
 ## Overview
 Duration: 2:00
 
-The first programs people write on a new board are nearly always the same four: blink an LED, read a button, react
-to a sensor and beep a buzzer. In this codelab you write all four on QNX 8.0, with no board at all. Your phone stands
+The first programs people write on a new microcontroller are nearly always the same four: blink an LED, read a button, react
+to a sensor and beep a buzzer. In this codelab you write all four on QNX 8.0, with no microcontroller at all. Your phone stands
 in for one. Its torch is the LED, four keys on its screen are the buttons, its motion sensor is the tilt sensor and
 its speaker is the buzzer.
 
@@ -146,7 +146,7 @@ code KJJZ
 scan it, or open https://byod-va9q.onrender.com/j/KJJZ on a phone
 ```
 
-Scan the QR code with your phone's camera (or type the link into its browser) and tap **join as a board**. Android
+Scan the QR code with your phone's camera (or type the link into its browser) and tap **join as a microcontroller**. Android
 asks to use the camera: that's only to switch the torch on and off, and no picture is taken. The phone then says
 **connected to QNX. you're phone 1.**, and on QNX `byodd` prints:
 
@@ -214,7 +214,7 @@ it's how real drivers on QNX work too.
 ## Blink an LED
 Duration: 5:00
 
-This is the first program people write on any board. The torch is the LED, and `blink` switches it on and off every half second:
+This is the first program people write on any microcontroller. The torch is the LED, and `blink` switches it on and off every half second:
 
 ```
 ./blink
@@ -311,7 +311,7 @@ It only writes to the screen when the answer changes, so the phone isn't sent th
 ## A buzzer
 Duration: 2:00
 
-A first board plays notes on a piezo buzzer. `buzzer` plays a scale from middle C up an octave and back on the
+A first microcontroller project plays notes on a piezo buzzer. `buzzer` plays a scale from middle C up an octave and back on the
 phone's speaker, then gives one short buzz to say it's done:
 
 ```
@@ -390,8 +390,8 @@ Phone 1 never shows up again, because nothing happened to it.
 ## Where to go next
 Duration: 2:00
 
-You've written the four first-board programs on QNX 8.0, from the shell and in C, with a phone as the board. Some
-things to try next:
+You've written the four programs people write first on a microcontroller, on QNX 8.0, from the shell and in C, with
+your phone in its place. Some things to try next:
 
 - Mix them: a tilt alarm that blinks the torch while the phone is tipped, or a button that plays a note.
 - Let a program that isn't root use the phone. Anyone can read a phone's files, but only root, or a program given

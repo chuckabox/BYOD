@@ -65,14 +65,14 @@ chmod +x /data/byod/wstest
 The first prints the board's code and phone link, and writes "hello from QNX" on any phone that joins with it. The
 second prints the echo.
 
-## Keep it running (our demo board)
+## Keep it running (our demo QNX)
 
-`run.sh` keeps byodd running as the site's demo board, and starts a fresh one whenever it stops. The fresh one keeps
+`run.sh` keeps byodd running as the site's demo QNX, and starts a fresh one whenever it stops. The fresh one keeps
 the same code (`-k code` saves it in `/data/byod/code` and asks the relay for it back), so phones that were joined
 rejoin by themselves and the site's QR stays the same, even after the site itself redeploys.
 byodd stops by itself when the relay drops, or when 20 seconds pass with no answer to its heartbeat: a QNX timer
 sends a pulse into byodd's own message loop every 5 seconds, and each pulse sends the relay a heartbeat. The relay
-drops a board whose heartbeat stops, so the site never says "live" for a QNX that's gone.
+drops a QNX whose heartbeat stops, so the site never says "live" for a QNX that's gone.
 
 ```
 scp -i %USERPROFILE%\qnx-vm\local\byod_key qnx\out\byodd qnx\run.sh root@<ip>:/data/byod/
@@ -92,7 +92,7 @@ VM the site had a new code within 20 seconds.
 
 ## Hardware 101
 
-Four first-board programs in `examples/`, built on `byod.h` (one header, nothing to link): `blink` (the torch),
+Four beginner programs in `examples/`, built on `byod.h` (one header, nothing to link): `blink` (the torch),
 `button` (counts taps on a to d and shows the count on the phone), `tilt_alarm` (buzzes past 30 degrees; a second
 number sets the limit) and `buzzer` (a scale on the speaker). A fifth, `watch`, follows several phones at once
 (`watch 1 2`): it arms `ionotify()` on each phone's status file and sleeps in `MsgReceivePulse()` until byodd's pulse

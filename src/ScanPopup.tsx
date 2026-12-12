@@ -23,8 +23,8 @@ export function ScanPopup({ url, joined, onDemo }: { url?: string; joined: boole
         <a className="sp-qr" href={touch ? url : undefined} aria-label={touch ? "join with this phone" : undefined}>{url && <JoinQR url={url} />}</a>
         <div>
           <span className="jp-tag sp-tag">start here</span>
-          <h2 id="scan-pop">make your phone a board for QNX</h2>
-          <p>Scan this code with your phone's camera and tap join as a board. Then tip it and tap a to d, and our QNX reads it right here. A friend can scan it too and join as a second board.</p>
+          <h2 id="scan-pop">make your phone a microcontroller for QNX</h2>
+          <p>Scan this code with your phone's camera and tap join. Then tip it and tap a to d, and our QNX reads it right here. A friend can scan it too and join as a second one.</p>
           <p className="sp-touch">On a phone now? Tap the code to join with this one.</p>
           <div className="jp-do">
             <button className="jp-go" onClick={close}>I've scanned it<code>your phone shows up here when it joins</code></button>

@@ -191,7 +191,7 @@ h2[id] { scroll-margin-top: 2rem; } /* a jump to #setup leaves a little room abo
 .pp-state { margin-left: auto; flex: none; display: flex; gap: 0.45rem; align-items: center; font-weight: 700; color: var(--ink) !important; }
 .pp-state i { width: 0.65em; height: 0.65em; border-radius: 50%; border: 1.5px solid var(--ink); }
 .pp-state.live i { background: var(--signal); border-color: var(--signal); }
-.pp-title { font-weight: 500; font-size: clamp(2.6rem, 2rem + 4vw, 3.4rem); line-height: 1.02; letter-spacing: -0.02em; margin-top: 3.5rem; }
+.pp-title { font-weight: 500; font-size: clamp(1.9rem, 0.6rem + 7vw, 3.4rem); line-height: 1.02; letter-spacing: -0.02em; margin-top: 3.5rem; }
 .pp-title b { font-weight: 800; }
 .pp-table { width: 100%; border-collapse: collapse; margin-top: 1.8rem; font-size: 0.95em; }
 .pp-table th, .pp-table td { text-align: left; vertical-align: top; padding: 0.7rem 0; border-top: 1px solid var(--line); }

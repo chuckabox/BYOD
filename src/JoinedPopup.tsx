@@ -26,7 +26,7 @@ export function JoinedPopup({ phone, count, play }: { phone?: string; count: num
           <span className="jp-tag">joined</span>
           <h2 id="joined-pop">you're phone {phone}.</h2>
           {count > 1 ? (
-            <p>Another phone on the same code, so our QNX has {count} boards from you now (that's how you'd build with two or more). The playground shows them all, and the one you pick is drawn big.</p>
+            <p>Another phone on the same code, so our QNX has {count} microcontrollers from you now (that's how you'd build with two or more). The playground shows them all, and the one you pick is drawn big.</p>
           ) : (
             <p>That's your phone, on our QNX now. The playground shows it live: tip your phone and its drawing tips too, tap a key and QNX reads it.</p>
           )}

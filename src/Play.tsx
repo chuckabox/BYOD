@@ -140,7 +140,7 @@ export function Play() {
             </button>
             <a className="add" href={touch ? url : undefined}> {/* a link only on a touch screen: tapped on a phone, it joins that phone */}
               <JoinQR url={url} />
-              <span>{real.length ? `scan with a friend's phone to add ${real.length === 1 ? "a second" : "another"} board` : "scan with your phone to add it as a board"}</span>
+              <span>{real.length ? `scan with a friend's phone to add ${real.length === 1 ? "a second" : "another"} microcontroller` : "scan with your phone to add it as a microcontroller"}</span>
             </a>
           </div>
         )}

@@ -179,9 +179,9 @@ export function Site() {
   const relay = location.origin.replace(/^http/, "ws");
   const why = (
     <section className="why" aria-labelledby="why">
-      <h2 id="why">for anyone who wants to build hardware <b>and has no board yet.</b></h2>
+      <h2 id="why">for anyone who wants to build hardware <b>and no microcontroller yet.</b></h2>
       <div>
-        <p>Most people's first hardware project is a light that blinks, or a button that makes something happen. For that you need a board. A board costs money and takes days to arrive, and then you still have to wire it up. But your phone already has a screen, a buzzer, a light, buttons and a tilt sensor, so we built BYOD to let QNX use them. Students, teachers, hobbyists and hackathon teams can start the same day they decide to.</p>
+        <p>Most people's first hardware project is a light that blinks, or a button that makes something happen. For that you need a microcontroller (an Arduino or an ESP32, say). One costs money and takes days to arrive, and then you still have to wire it up. But your phone already has a screen, a buzzer, a light, buttons and a tilt sensor, so we built BYOD to let QNX use them. Students, teachers, hobbyists and hackathon teams can start the same day they decide to.</p>
         <p>QNX is the operating system BlackBerry makes for machines that mustn't freeze, like cars and medical gear. Since QNX 8.0 it's free for learning and hobby work.</p>
       </div>
     </section>
@@ -191,9 +191,9 @@ export function Site() {
       <div>
         <h2>try it on our QNX.<br /><span className="byod"><b>B</b>ring <b>Y</b>our <b>O</b>wn <b>D</b>evice.</span></h2>
         {mine.stage === "live" ? (
-          <p>Your phone is a board on our QNX now. Open the playground to watch QNX read it as you tip it and tap a key.</p>
+          <p>Your phone is a microcontroller for our QNX now. Open the playground to watch QNX read it as you tip it and tap a key.</p>
         ) : mine.stage !== "off" ? ( // the usual case, shown while it loads too, so the words never swap
-          <p>Point your phone's camera at this code and tap join. Your phone becomes the next board for the QNX on our PC, and QNX says hello on its screen.</p>
+          <p>Point your phone's camera at this code and tap join. Your phone becomes the next microcontroller for the QNX on our PC, and QNX says hello on its screen.</p>
         ) : (
           <p>Our QNX runs on our own PC (its licence keeps it off rented cloud servers), and it's offline right now, most likely restarting. Its code shows here by itself the moment it's back. Or set up your own below.</p>
         )}
@@ -220,7 +220,7 @@ export function Site() {
 
       <main>
         <section className="stage" aria-labelledby="hero">
-          <h1 id="hero">your phone is the board.</h1>
+          <h1 id="hero">your phone is the microcontroller.</h1>
           <div className="anatomy">
             <div className="shell-row"><HeroShell hero={hero} /></div>
             <div className="side">{LEFT.map(([n, w, f]) => <Callout key={f} name={n} what={w} file={f} side="l" on={hero.file === f} />)}</div>
@@ -261,7 +261,7 @@ export function Site() {
         <section className="specs" aria-labelledby="specs">
           <div>
             <h2 id="specs">specifications</h2>
-            <p>It does what a beginner's first board does, and QNX sees each part as a plain file.</p>
+            <p>It does what a beginner's first microcontroller does, and QNX sees each part as a plain file.</p>
           </div>
           <table>
             <tbody>

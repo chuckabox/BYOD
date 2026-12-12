@@ -39,7 +39,7 @@ const kind = (): Hello["kind"] =>
 export function Phone({ code, tag }: { code: string; tag?: string }) {
   const [stage, setStage] = useState<Stage>("ready");
   const [phone, setPhone] = useState<string>();
-  useEffect(() => { document.title = phone ? `BYOD: phone ${phone}` : "BYOD: join QNX as a board"; }, [phone]);
+  useEffect(() => { document.title = phone ? `BYOD: phone ${phone}` : "BYOD: join QNX as a microcontroller"; }, [phone]);
   const [text, setText] = useState("");
   const [tilt, setTilt] = useState<{ beta: number; gamma: number }>();
   const [down, setDown] = useState<string[]>([]); // every key a finger is on: several can be held at once
@@ -224,7 +224,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
 
       {(stage === "ready" || stage === "joining") && (
         <>
-          <h1 className="pp-title">be the board<br /><b>for this QNX.</b></h1>
+          <h1 className="pp-title">be the microcontroller<br /><b>for this QNX.</b></h1>
           <table className="pp-table">
             <tbody>
               <tr><th>reads</th><td>tilt, four buttons</td></tr>
@@ -233,7 +233,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
             </tbody>
           </table>
           <div className="pp-go">
-            <button onClick={join} disabled={stage === "joining"}>{stage === "joining" ? "joining" : "join as a board"}</button>
+            <button onClick={join} disabled={stage === "joining"}>{stage === "joining" ? "joining" : "join as a microcontroller"}</button>
             <p>{kind() === "android" ? "your phone asks to use the camera. that's only to switch the torch on and off, and no picture is ever taken" : "your phone may ask to allow motion"}</p>
           </div>
         </>
