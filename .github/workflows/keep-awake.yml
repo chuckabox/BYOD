@@ -1,0 +1,16 @@
+# Keeps the free Render site awake through judging (until results day, 5 Feb 2027), as a backup to server.js
+# pinging itself. Render sleeps a free web service after 15 minutes idle; this asks it every 10.
+name: keep-awake
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping byod until results day
+        run: |
+          if [ "$(date -u +%Y%m%d)" -gt 20270205 ]; then echo "Results are out, not pinging."; exit 0; fi
+          curl -fsS --retry 3 --retry-delay 20 --max-time 90 https://byod-va9q.onrender.com/api/status
