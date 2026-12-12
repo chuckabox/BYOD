@@ -17,8 +17,15 @@
 // The playground (/play) can ask for writes on the phone that joined through it: buzz 300, "hello from QNX" on its
 // screen, the torch flipped, or a 440 Hz beep. byodd does them through the same code as a write to those files.
 //
-//   byodd [-p] [-t ms] [-c ca.pem] ws://192.168.56.1:3000      (or wss://<site>)
+// Anyone can read a phone, but only root, or a program granted the custom QNX ability "byod/write", can make it
+// buzz, show text, light its torch or beep: a write from anyone else gets EPERM. byodd creates the ability at
+// start (procmgr_ability_create) and checks it on each write (iofunc_client_info_able). To grant it to a program
+// run as another user:  on -u 100 -A nonroot,allow,able=byod/write ./blink
+//
+//   byodd [-p] [-t ms] [-P priority] [-c ca.pem] ws://192.168.56.1:3000      (or wss://<site>)
 // -p: the site shows this board's QR (the demo board); without it the code stays on this QNX.
+// -P: the fixed round-robin priority of the loop and its timer pulse (default 20, above a normal program's 10), so
+// a busy program on the same QNX can't hold up the dropout check or the relay link.
 // One thread: the relay's socket is attached to the same dispatch loop as the file messages, so nothing is shared
 // between threads.
 #define RESMGR_OCB_T struct _iofunc_ocb // our handlers take the iofunc OCB, not void *
@@ -34,10 +41,13 @@ struct _iofunc_ocb;
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <pthread.h>
+#include <sched.h>
 #include <unistd.h>
 #include <sys/dispatch.h>
 #include <sys/iofunc.h>
 #include <sys/neutrino.h>
+#include <sys/procmgr.h>
 
 #define MAX_PHONES 32 // at once: the relay gives a joining phone the lowest number not in use
 
@@ -76,6 +86,7 @@ static struct file pair_file;
 static struct phone phones[MAX_PHONES + 1];
 static char pair_text[4096] = "waiting for the relay\n";
 static unsigned timeout_ms = 1500; // a calibration knob: how long silence means a phone is gone
+static int write_ability = -1;     // the "byod/write" ability's number, from procmgr_ability_create()
 
 static iofunc_ocb_t *ocb_calloc(resmgr_context_t *ctp, iofunc_attr_t *attr) {
     struct ocb *o = calloc(1, sizeof *o);
@@ -392,10 +403,22 @@ static int json_str(char *out, size_t cap, const char *in, size_t n) {
     return 0;
 }
 
+// Asks the kernel whether the writer has "byod/write" (root does unless someone took it away; anyone else only if
+// granted). Checked on the write itself, when the ability is needed, as QNX's docs advise.
+static int may_write(resmgr_context_t *ctp) {
+    struct _client_able able = {.ability = (unsigned)write_ability, .range_lo = 0, .range_hi = INT64_MAX};
+    struct _client_info *info = NULL;
+    if (write_ability < 0 || iofunc_client_info_able(ctp, 0, &info, 0, &able, 1) != EOK || !info) return 0;
+    int ok = !(info->flags & _NTO_CI_UNABLE);
+    iofunc_client_info_ext_free(&info);
+    return ok;
+}
+
 static int io_write(resmgr_context_t *ctp, io_write_t *msg, iofunc_ocb_t *ocb) {
     int sts = iofunc_write_verify(ctp, msg, ocb, NULL);
     if (sts != EOK) return sts;
     if ((msg->i.xtype & _IO_XTYPE_MASK) != _IO_XTYPE_NONE) return ENOSYS;
+    if (!may_write(ctp)) return EPERM;
     struct file *f = (struct file *)ocb->attr;
     size_t n = _IO_WRITE_GET_NBYTES(msg);
     char data[8 * 33 + 1]; // the screen holds 8 lines of 32 characters
@@ -439,19 +462,26 @@ static int to_phone(struct phone *p, enum kind kind, char *data) {
 
 int main(int argc, char **argv) {
     const char *ca = getenv("BYOD_CA") ? getenv("BYOD_CA") : "/data/byod/ca.pem";
-    int opt, open = 0;
-    while ((opt = getopt(argc, argv, "pt:c:")) != -1) {
+    int opt, open = 0, prio = 20;
+    while ((opt = getopt(argc, argv, "pt:P:c:")) != -1) {
         if (opt == 'p') open = 1;
         else if (opt == 't') timeout_ms = (unsigned)atoi(optarg);
+        else if (opt == 'P') prio = atoi(optarg);
         else if (opt == 'c') ca = optarg;
         else return 2;
     }
     if (optind >= argc) {
-        fprintf(stderr, "usage: byodd [-p] [-t ms] [-c ca.pem] ws://host:port | wss://host\n");
+        fprintf(stderr, "usage: byodd [-p] [-t ms] [-P priority] [-c ca.pem] ws://host:port | wss://host\n");
         return 2;
     }
     char url[512];
     snprintf(url, sizeof url, "%s/ws?role=board%s", argv[optind], open ? "&public=1" : "");
+    struct sched_param sp = {.sched_priority = prio};
+    if ((errno = pthread_setschedparam(pthread_self(), SCHED_RR, &sp))) perror("byodd: priority");
+    // Root has the ability by default; other users only when granted. Made once per boot: a restarted byodd gets
+    // the same number back.
+    if ((write_ability = procmgr_ability_create("byod/write", PROCMGR_ADN_ROOT)) < 0)
+        fprintf(stderr, "byodd: can't create byod/write: %s\n", strerror(-write_ability));
     if (ws_open(&ws, url, ca)) return 1;
     heard_ms = now_ms();
 
@@ -471,7 +501,7 @@ int main(int argc, char **argv) {
     struct sigevent ev;
     timer_t tick;
     int code = pulse_attach(dpp, MSG_FLAG_ALLOC_PULSE, 0, on_tick, NULL), coid = message_connect(dpp, MSG_FLAG_SIDE_CHANNEL);
-    SIGEV_PULSE_INIT(&ev, coid, SIGEV_PULSE_PRIO_INHERIT, code, 0);
+    SIGEV_PULSE_INIT(&ev, coid, prio, code, 0); // the pulse carries the loop's priority, whoever ran last
     struct itimerspec every = {{0, CHECK_MS * 1000000L}, {0, CHECK_MS * 1000000L}};
     if (code == -1 || coid == -1 || timer_create(CLOCK_MONOTONIC, &ev, &tick) || timer_settime(tick, 0, &every, NULL)) {
         perror("byodd: the link check's timer");
