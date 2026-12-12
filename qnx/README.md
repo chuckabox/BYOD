@@ -83,3 +83,20 @@ To start it at every boot, add this line to `local\snippets\post_start.custom` b
 `/data/byod/restarts.log` says when and why byodd stopped. Checked on 12 Dec: with the VM's internet cut, the site
 went off within 20 seconds and was live again about 10 seconds after the internet came back; after a reset of the
 VM the site had a new code within 20 seconds.
+
+## Hardware 101
+
+Four first-board programs in `examples/`, built on `byod.h` (one header, nothing to link): `blink` (the torch),
+`button` (counts taps on a to d and shows the count on the phone), `tilt_alarm` (buzzes past 30 degrees; a second
+number sets the limit) and `buzzer` (a scale on the speaker). `build.bat` builds them with the rest. Each takes the
+phone's number, 1 if left out. Copy them over and run one while a phone is joined:
+
+```
+scp -i %USERPROFILE%\qnx-vm\local\byod_key qnx\out\blink qnx\out\button qnx\out\tilt_alarm qnx\out\buzzer root@<ip>:/data/byod/hw101/
+ssh -i %USERPROFILE%\qnx-vm\local\byod_key root@<ip>
+/data/byod/hw101/tilt_alarm 1
+```
+
+When the phone locks or leaves, each prints `phone 1 is gone, waiting for it` and carries on once it's back. Stop
+one with Ctrl-C (`blink` switches the torch off first). Checked on 12 Dec against a scripted phone (every write
+arrived) and the owner's Pixel (the taps were counted, and every tip past 30 degrees buzzed).
