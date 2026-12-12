@@ -284,6 +284,8 @@ body:has(.pp.lit) { background: #fff; }
 /* motion (animate skill): each moment has one job, eases out, and has a reduced-motion version */
 /* values tick: a value that just changed flashes, so you see what QNX just did */
 .val.tick { animation: tick 700ms var(--ease-out); border-radius: 4px; width: fit-content; padding-inline: 0.15em; margin-inline: -0.15em; }
+.callout.l .val.tick { margin-inline-start: auto; } /* right-aligned callouts keep a flashing value on their right */
+@media (max-width: 900px) { .callout.l .val.tick { margin-inline-start: -0.15em; } } /* left-aligned there */
 @keyframes tick { from { background-color: rgba(255, 90, 31, 0.28); } to { background-color: rgba(255, 90, 31, 0); } }
 /* the live dot rings once when a phone joins or leaves */
 .state.live i { animation: ring 800ms var(--ease-out); }
