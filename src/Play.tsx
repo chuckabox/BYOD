@@ -67,7 +67,13 @@ export function Play() {
   useEffect(() => { document.title = "BYOD playground: your phone, live on QNX"; }, []);
   const now = useNow();
   const all = state.stage === "live" ? state.phones : [];
-  const real = all.filter((p) => p.phone !== demo.id);
+  // The demo's number, once it leaves, stays out of the real phones until QNX drops it, so it never shows up as
+  // a "phone 1" nobody connected. A real phone that later gets the same number is a new entry, so it still shows.
+  const was = useRef({ id: demo.id, left: new Set<string>() });
+  if (was.current.id && was.current.id !== demo.id) was.current.left.add(was.current.id);
+  was.current.id = demo.id;
+  for (const id of was.current.left) if (!all.some((p) => p.phone === id)) was.current.left.delete(id);
+  const real = all.filter((p) => p.phone !== demo.id && !was.current.left.has(p.phone));
   const demoLive = all.find((p) => p.phone === demo.id);
   const [pick, setPick] = useState<string>(); // a phone's number, or "demo"
   const picked = real.find((p) => p.phone === pick);
