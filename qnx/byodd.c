@@ -1,6 +1,8 @@
 // byodd: the BYOD resource manager. Joins the relay as a board and serves each phone that pairs as files:
 //   /dev/phone/pair         read: the pairing code and the link to open on a phone
 //   /dev/phone/<n>/tilt     read: "beta gamma" in degrees, the latest sample
+//   /dev/phone/<n>/buttons  read: which of a to d are down ("a c down", or "none down"); a tap since the last
+//                           read counts as down once, so a script polling every 0.2 s never misses one
 //   /dev/phone/<n>/buzz     write: milliseconds to vibrate (1 to 2000)
 //   /dev/phone/<n>/screen   write: text to show on the phone
 // A phone that left, or sent nothing for -t ms, reads as gone (EHOSTDOWN), never as old numbers (CLAUDE.md rule 2).
@@ -27,7 +29,7 @@ struct _iofunc_ocb;
 
 #define MAX_PHONES 32 // ponytail: ids are never reused within a run; restart byodd after 32 joins
 
-enum kind { PAIR, TILT, BUZZ, SCREEN };
+enum kind { PAIR, TILT, BUTTONS, BUZZ, SCREEN };
 
 struct file {
     iofunc_attr_t attr; // first, so the library's attr pointer is also ours
@@ -40,8 +42,9 @@ struct phone {
     int live;
     int has_tilt;
     double beta, gamma;
+    unsigned held, tapped; // bit 0 is a, bit 3 is d
     uint64_t last_ms;
-    struct file tilt, buzz, screen;
+    struct file tilt, buttons, buzz, screen;
 };
 
 static ws_t ws;
@@ -152,6 +155,8 @@ static void on_message(const char *m) {
         p->last_ms = now_ms();
         snprintf(path, sizeof path, "/dev/phone/%d/tilt", n);
         attach(&p->tilt, TILT, p, path, 0444);
+        snprintf(path, sizeof path, "/dev/phone/%d/buttons", n);
+        attach(&p->buttons, BUTTONS, p, path, 0444);
         snprintf(path, sizeof path, "/dev/phone/%d/buzz", n);
         attach(&p->buzz, BUZZ, p, path, 0222);
         snprintf(path, sizeof path, "/dev/phone/%d/screen", n);
@@ -168,6 +173,15 @@ static void on_message(const char *m) {
         printf("phone %d left\n", p->id);
     } else if (!strcmp(t, "motion")) {
         if (!num_field(m, "beta", &p->beta) && !num_field(m, "gamma", &p->gamma)) p->has_tilt = 1;
+        p->last_ms = now_ms();
+    } else if (!strcmp(t, "button")) {
+        char id[4];
+        const char *down = field(m, "down");
+        if (!str_field(m, "id", id, sizeof id) && id[0] >= 'A' && id[0] <= 'D' && down) {
+            unsigned bit = 1u << (id[0] - 'A');
+            if (!strncmp(down, "true", 4)) p->held |= bit, p->tapped |= bit;
+            else p->held &= ~bit;
+        }
         p->last_ms = now_ms();
     } else {
         p->last_ms = now_ms(); // any message from the phone shows it's still there
@@ -218,11 +232,24 @@ static int io_read(resmgr_context_t *ctp, io_read_t *msg, iofunc_ocb_t *ocb) {
         }
         return reply_text(ctp, msg, ocb, text);
     }
-    if (f->kind != TILT) return EBADF;
-    if (!fresh(f->phone) || !f->phone->has_tilt) return EHOSTDOWN;
+    struct phone *p = f->phone;
+    if (!fresh(p) || (f->kind == TILT && !p->has_tilt)) return EHOSTDOWN;
     // Each open gets the sample as it was at its first read, so a slow reader never sees a line change mid-read.
     static char line[64];
-    if (ocb->offset == 0) snprintf(line, sizeof line, "%.1f %.1f\n", f->phone->beta, f->phone->gamma);
+    if (f->kind == TILT) {
+        if (ocb->offset == 0) snprintf(line, sizeof line, "%.1f %.1f\n", p->beta, p->gamma);
+    } else if (f->kind == BUTTONS) {
+        if (ocb->offset == 0) {
+            unsigned down = p->held | p->tapped;
+            size_t o = 0;
+            p->tapped = 0;
+            for (int i = 0; i < 4; i++)
+                if (down & (1u << i)) o += (size_t)snprintf(line + o, sizeof line - o, "%c ", 'a' + i);
+            snprintf(line + o, sizeof line - o, "%sdown\n", o ? "" : "none ");
+        }
+    } else {
+        return EBADF;
+    }
     return reply_text(ctp, msg, ocb, line);
 }
 
