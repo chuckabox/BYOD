@@ -33,14 +33,15 @@ export function useWatcher(tag?: string) {
   useEffect(() => {
     let retry: ReturnType<typeof setTimeout>;
     let url = "";
+    let mine = tag; // after a drop, ask for the same tag back: its QR stays the same and its phones find it again
     let done = false;
     const connect = () => {
-      const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?role=watch${tag ? `&tag=${tag}` : ""}`);
+      const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?role=watch${mine ? `&tag=${mine}` : ""}`);
       ws.current = socket;
       socket.onmessage = (e) => {
         const m = JSON.parse(e.data) as ToWatcher;
         setState((s) => {
-          if (m.t === "watch") return { stage: "waiting", url: (url = m.url) };
+          if (m.t === "watch") { mine = tagOf((url = m.url)); return { stage: "waiting", url }; }
           if (m.t === "status") return { stage: "off" };
           const phones = s.stage === "live" ? s.phones : [];
           if (m.t === "joined") {
@@ -78,7 +79,7 @@ export function useWatcher(tag?: string) {
       socket.onclose = () => {
         if (done) return;
         setState({ stage: "off" });
-        retry = setTimeout(connect, 5000); // our QNX may come back; a new tag means a new QR
+        retry = setTimeout(connect, 5000); // our QNX may come back, with the same code
       };
     };
     connect();

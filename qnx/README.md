@@ -67,7 +67,9 @@ second prints the echo.
 
 ## Keep it running (our demo board)
 
-`run.sh` keeps byodd running as the site's demo board, and starts a fresh one (with a new code) whenever it stops.
+`run.sh` keeps byodd running as the site's demo board, and starts a fresh one whenever it stops. The fresh one keeps
+the same code (`-k code` saves it in `/data/byod/code` and asks the relay for it back), so phones that were joined
+rejoin by themselves and the site's QR stays the same, even after the site itself redeploys.
 byodd stops by itself when the relay drops, or when 20 seconds pass with no answer to its heartbeat: a QNX timer
 sends a pulse into byodd's own message loop every 5 seconds, and each pulse sends the relay a heartbeat. The relay
 drops a board whose heartbeat stops, so the site never says "live" for a QNX that's gone.

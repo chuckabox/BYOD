@@ -13,6 +13,8 @@ export type Buzz = { t: "buzz"; phone: PhoneId; ms: number };
 export type Torch = { t: "torch"; phone: PhoneId; on: boolean };
 export type Screen = { t: "screen"; phone: PhoneId; text: string };
 export type Sound = { t: "sound"; phone: PhoneId; hz: number; ms: number };
+// relay -> board (byodd). key: a restarted board asks for its code back with ?want=CODE&key=KEY
+export type Code = { t: "code"; code: string; url: string; key: string };
 // relay -> phone
 export type Status = { t: "status"; board: "live" | "gone"; phone?: PhoneId };
 

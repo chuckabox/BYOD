@@ -54,8 +54,13 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
   const sound = useRef<AudioContext>(undefined);
   const rejoin = useRef<() => void>(null);
   const had = useRef<string>(undefined); // the number QNX gave this phone, asked for again after a lock
+  // Dropped after it had joined (QNX restarting, the site redeploying, a blip): it tries again by itself every 5 s
+  // for 5 minutes. byodd keeps its code across a restart, so the same code works again.
+  const retry = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const tries = useRef(0);
+  const [auto, setAuto] = useState(false);
 
-  useEffect(() => () => stop.current?.(), []);
+  useEffect(() => () => { clearTimeout(retry.current); stop.current?.(); }, []);
 
   // A locked screen freezes the page and usually drops its link. Coming back, it joins again by itself (a fresh
   // number if the old one was given away), so nobody has to find a button.
@@ -66,6 +71,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
   }, []);
 
   async function join() {
+    clearTimeout(retry.current);
     stop.current?.(); // never two links at once
     held.current.clear(); // a key held when the link dropped is let go
     setDown([]);
@@ -140,6 +146,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
       if (m.t === "status") {
         setStage(m.board);
         if (m.phone) setPhone((had.current = m.phone));
+        if (m.board === "live") { tries.current = 0; setAuto(false); }
         if (m.board === "live" && canVibrate) navigator.vibrate(60); // a tap you can feel when it connects
       } else if (m.t === "buzz") {
         const ms = Math.min(Math.max(m.ms, 1), 2000);
@@ -166,6 +173,9 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
         setFull(e.code === 4429);
         setLinkLost(![4000, 4404, 4429].includes(e.code)); // 4000: the board left; 4404: no board with this code; 4429: full
         setStage("gone");
+        const again = !!had.current && e.code !== 4429 && tries.current++ < 60;
+        setAuto(again);
+        if (again) retry.current = setTimeout(() => ws.current === socket && join(), 5000);
       }
     };
     rejoin.current = () => {
@@ -177,6 +187,8 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
 
   // Disconnects on purpose: QNX hears this phone left, and nothing rejoins until you tap join again.
   function leave() {
+    clearTimeout(retry.current);
+    setAuto(false);
     rejoin.current = null;
     ws.current = null; // so the closing link's own handler doesn't call it lost
     stop.current?.();
@@ -272,7 +284,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
         <>
           {text && <><p className="pp-label">screen, last seen</p><pre className="pp-sheet stale">{text}</pre></>}
           <p className="pp-msg" aria-live="polite">
-            {full ? "This QNX already has 32 phones, the most it takes. Try again once one leaves." : linkLost ? "This phone lost its link to QNX (a locked screen or lost signal). It joins again when you come back, or tap try again." : phone ? "The QNX you joined is offline. Its last screen is greyed out below." : "There's no QNX with this code right now. Check it's running, then try again."}
+            {full ? "This QNX already has 32 phones, the most it takes. Try again once one leaves." : auto ? (linkLost ? "This phone lost its link to QNX. It's joining again by itself." : "The QNX you joined is offline, probably restarting. This phone joins it again by itself when it's back.") : linkLost ? "This phone lost its link to QNX (a locked screen or lost signal). It joins again when you come back, or tap try again." : phone ? "The QNX you joined is offline. Its last screen is greyed out above." : "There's no QNX with this code right now. Check it's running, then try again."}
           </p>
           <div className="pp-go">
             <button onClick={join}>try again</button>

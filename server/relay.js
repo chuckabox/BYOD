@@ -1,13 +1,18 @@
 // The relay: pairs one QNX board with its phones by a 4-letter code and passes messages between them.
 // Contracts: src/protocol.ts. A phone only ever reaches the board whose code it joined: never another pair's.
-//   wss://<site>/ws?role=board[&public=1] -> { t: "code", code, url }   (public: the site shows its QR)
+//   wss://<site>/ws?role=board[&public=1][&want=ABCD&key=K] -> { t: "code", code, url, key }   (public: the site shows its QR)
+// A restarted board asks for its old code back with the key it was given, so its phones and QR still work. The relay
+// keeps a code for its key for 10 minutes after the board leaves. After the relay itself restarts it knows no keys,
+// and the first board to ask gets the code.
+// ponytail: that first ask is open to a stranger who saw the code; byodd asks again within seconds of a redeploy.
 //   wss://<site>/ws?role=phone&code=ABCD  -> { t: "status", board, phone }
 //   wss://<site>/ws?role=watch[&tag=T]    -> { t: "watch", code, url }   (the playground, on the demo board only)
 // A watcher gets a private tag in its join link. It sees only phones that joined with that tag: what they send QNX
 // and what QNX sends them. It can ask QNX for a few writes on them; QNX does the writing (byodd's "ask"). It can also disconnect one ("drop").
-// A tag outlives its page by a minute, so the landing page can hand its phone to /play (&tag=T takes it over).
+// A tag outlives its page by a minute, so the landing page can hand its phone to /play (&tag=T takes it over). A
+// free tag can be claimed too, so a playground back after a restart keeps its QR, and its phones find it again.
 const KEEP_TAG_MS = 60_000;
-import { randomInt } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { WebSocketServer } from "ws";
 
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O: they read as 1 and 0
@@ -16,7 +21,9 @@ const FROM_PHONE = new Set(["motion", "button", "beat"]); // beat: a phone with 
 const TO_PHONE = new Set(["buzz", "torch", "screen", "sound"]);
 const ASKS = new Set(["buzz", "hello", "torch", "beep"]);
 const BEAT_GONE_MS = 20_000;
+const KEEP_CODE_MS = 10 * 60_000;
 const boards = new Map(); // code -> { ws, phones: Map<id, ws>, watchers: Map<tag, ws> }
+const keys = new Map(); // code -> the key of the board that holds it, kept a while after it leaves
 
 const send = (ws, msg) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(msg));
 const parse = (data) => { try { const m = JSON.parse(data); return m && typeof m.t === "string" ? m : null; } catch { return null; } };
@@ -26,7 +33,7 @@ const letters = (n) => Array.from({ length: n }, () => LETTERS[randomInt(LETTERS
 function newCode() {
   for (;;) {
     const code = letters(4);
-    if (!boards.has(code)) return code;
+    if (!boards.has(code) && !keys.has(code)) return code;
   }
 }
 
@@ -41,11 +48,16 @@ function origin(req) {
   return `${proto}://${req.headers.host}`;
 }
 
-function onBoard(ws, req, open) {
-  const code = newCode();
+const isCode = (s) => s.length === 4 && [...s].every((c) => LETTERS.includes(c));
+
+function onBoard(ws, req, open, want, key) {
+  const again = isCode(want) && /^[0-9a-f]{16}$/.test(key) && (keys.get(want) ?? key) === key;
+  const code = again ? want : newCode();
+  boards.get(code)?.ws.terminate(); // the same board, back before its old link timed out: the new one wins
   const board = { ws, phones: new Map(), watchers: new Map(), open, url: `${origin(req)}/j/${code}` };
   boards.set(code, board);
-  send(ws, { t: "code", code, url: board.url });
+  keys.set(code, again ? key : randomBytes(8).toString("hex"));
+  send(ws, { t: "code", code, url: board.url, key: keys.get(code) });
   ws.on("message", (data) => {
     const m = parse(data);
     if (m?.t === "beat") { board.beat = Date.now(); return send(ws, { t: "beat" }); } // byodd's link check
@@ -58,7 +70,10 @@ function onBoard(ws, req, open) {
     if (m.t === "torch") phone.lastTorch = m;
   });
   ws.on("close", () => {
-    boards.delete(code);
+    if (boards.get(code) === board) {
+      boards.delete(code);
+      setTimeout(() => !boards.has(code) && keys.delete(code), KEEP_CODE_MS).unref();
+    }
     for (const phone of board.phones.values()) { send(phone, { t: "status", board: "gone" }); phone.close(4000, "board gone"); }
     for (const w of board.watchers.values()) if (w) { send(w, { t: "status", board: "gone" }); w.close(4000, "board gone"); }
   });
@@ -83,7 +98,7 @@ function onPhone(ws, code) {
       id = Number.isInteger(again) && again >= 1 && again <= MAX_PHONES && !board.phones.has(String(again)) ? String(again) : String(n);
       if (Number(id) > MAX_PHONES) { id = null; return ws.close(4429, "this board has all the phones it takes"); }
       board.phones.set(id, ws);
-      if (typeof m.watch === "string" && board.watchers.has(m.watch.toUpperCase())) ws.tag = m.watch.toUpperCase();
+      if (typeof m.watch === "string" && isTag(m.watch.toUpperCase())) ws.tag = m.watch.toUpperCase(); // its playground may not be back yet
       const caps = Array.isArray(m.caps) ? m.caps.filter((c) => CAPS.has(c)) : [];
       const kind = ["android", "iphone"].includes(m.kind) ? m.kind : "other";
       ws.joined = { t: "joined", phone: id, caps, kind };
@@ -104,11 +119,13 @@ function onPhone(ws, code) {
   });
 }
 
+const isTag = (s) => s.length === 6 && [...s].every((c) => LETTERS.includes(c));
+
 function onWatch(ws, want) {
   const demo = [...boards.entries()].find(([, b]) => b.open);
   if (!demo) { send(ws, { t: "status", board: "gone" }); return ws.close(4404, "the demo board is off"); }
   const [code, board] = demo;
-  let tag = want && board.watchers.has(want) ? want : undefined;
+  let tag = isTag(want) ? want : undefined;
   const before = tag && board.watchers.get(tag);
   if (!tag) do tag = letters(6); while (board.watchers.has(tag));
   board.watchers.set(tag, ws);
@@ -149,7 +166,7 @@ export function attachRelay(server, goneMs = BEAT_GONE_MS) {
       ws.on("pong", () => { ws.isAlive = true; });
       ws.on("error", console.error);
       const role = url.searchParams.get("role");
-      if (role === "board") onBoard(ws, req, url.searchParams.get("public") === "1");
+      if (role === "board") onBoard(ws, req, url.searchParams.get("public") === "1", (url.searchParams.get("want") ?? "").toUpperCase(), url.searchParams.get("key") ?? "");
       else if (role === "phone") onPhone(ws, (url.searchParams.get("code") ?? "").toUpperCase());
       else if (role === "watch") onWatch(ws, (url.searchParams.get("tag") ?? "").toUpperCase());
       else ws.close(4400, "role must be board, phone or watch");

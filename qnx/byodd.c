@@ -25,8 +25,10 @@
 // start (procmgr_ability_create) and checks it on each write (iofunc_client_info_able). To grant it to a program
 // run as another user:  on -u 100 -A nonroot,allow,able=byod/write ./blink
 //
-//   byodd [-p] [-t ms] [-P priority] [-c ca.pem] ws://192.168.56.1:3000      (or wss://<site>)
+//   byodd [-p] [-k file] [-t ms] [-P priority] [-c ca.pem] ws://192.168.56.1:3000      (or wss://<site>)
 // -p: the site shows this board's QR (the demo board); without it the code stays on this QNX.
+// -k: keep the code in this file and ask the relay for it again at the next start, so a restarted byodd (or a
+// redeployed relay) keeps the same code, and its phones and printed QR carry on working.
 // -P: the fixed round-robin priority of the loop and its timer pulse (default 20, above a normal program's 10), so
 // a busy program on the same QNX can't hold up the dropout check. A message (a read, a write, a sample from the relay) is
 // handled at its sender's priority, as QNX does for every message.
@@ -212,6 +214,8 @@ static size_t draw_qr(char *out, size_t cap, const char *url) {
     return o;
 }
 
+static const char *keep; // -k: where the code and its key are kept
+
 static void on_message(const char *m) {
     char t[16];
     if (str_field(m, "t", t, sizeof t)) return;
@@ -222,6 +226,9 @@ static void on_message(const char *m) {
             size_t n = draw_qr(pair_text, sizeof pair_text, url);
             snprintf(pair_text + n, sizeof pair_text - n, "code %s\nscan it, or open %s on a phone\n", code, url);
             printf("%s", pair_text);
+            char key[24];
+            FILE *f = keep && !str_field(m, "key", key, sizeof key) ? fopen(keep, "w") : NULL;
+            if (f) { fprintf(f, "%s %s\n", code, key); fclose(f); }
         }
     } else if (!strcmp(t, "joined")) {
         char id[8], path[64];
@@ -512,19 +519,24 @@ static int to_phone(struct phone *p, enum kind kind, char *data) {
 int main(int argc, char **argv) {
     const char *ca = getenv("BYOD_CA") ? getenv("BYOD_CA") : "/data/byod/ca.pem";
     int opt, open = 0, prio = 20;
-    while ((opt = getopt(argc, argv, "pt:P:c:")) != -1) {
+    while ((opt = getopt(argc, argv, "pk:t:P:c:")) != -1) {
         if (opt == 'p') open = 1;
+        else if (opt == 'k') keep = optarg;
         else if (opt == 't') timeout_ms = (unsigned)atoi(optarg);
         else if (opt == 'P') prio = atoi(optarg);
         else if (opt == 'c') ca = optarg;
         else return 2;
     }
     if (optind >= argc) {
-        fprintf(stderr, "usage: byodd [-p] [-t ms] [-P priority] [-c ca.pem] ws://host:port | wss://host\n");
+        fprintf(stderr, "usage: byodd [-p] [-k file] [-t ms] [-P priority] [-c ca.pem] ws://host:port | wss://host\n");
         return 2;
     }
     char url[512];
-    snprintf(url, sizeof url, "%s/ws?role=board%s", argv[optind], open ? "&public=1" : "");
+    int n = snprintf(url, sizeof url, "%s/ws?role=board%s", argv[optind], open ? "&public=1" : "");
+    char was[8], key[24]; // the code and key a byodd before this one kept
+    FILE *f = keep ? fopen(keep, "r") : NULL;
+    if (f && fscanf(f, "%7s %23s", was, key) == 2) snprintf(url + n, sizeof url - n, "&want=%s&key=%s", was, key);
+    if (f) fclose(f);
     struct sched_param sp = {.sched_priority = prio};
     if ((errno = pthread_setschedparam(pthread_self(), SCHED_RR, &sp))) perror("byodd: priority");
     // Root has the ability by default; other users only when granted. Made once per boot: a restarted byodd gets

@@ -141,12 +141,23 @@ assert.deepEqual(await w2.next(), { t: "button", id: "A", down: true, phone: "2"
 mine.json({ t: "button", id: "A", down: false });
 await demo.next();
 assert.deepEqual(await w2.next(), { t: "button", id: "A", down: false, phone: "2" });
-// A made-up tag gets a fresh one, and no phone.
+// A free tag is given as asked (a playground back after a restart keeps its QR), with none of another page's phones.
 const w3 = open("role=watch&tag=QQQQQQ");
 const w3j = await w3.next();
-assert.notEqual(w3j.url.split("/").pop(), "QQQQQQ");
+assert.equal(w3j.url.split("/").pop(), "QQQQQQ");
 await nothingFor(w3, 100);
+// A phone that comes back before its playground keeps its tag, and the playground sees it once it's back too.
 w3.close();
+await w3.closed;
+const early = open(`role=phone&code=${codeD.code}`);
+await new Promise((r) => early.on("open", r));
+early.json({ t: "hello", caps: [], kind: "other", watch: "RRRRRR" });
+await demo.next(); await early.next();
+const w4 = open("role=watch&tag=RRRRRR");
+await w4.next();
+assert.equal((await w4.next()).t, "joined");
+early.close(); w4.close();
+await demo.next();
 // The playground can disconnect its own phone (QNX hears it left), never another page's.
 w2.json({ t: "drop", phone: "1" });
 await nothingFor(other, 100);
@@ -160,6 +171,33 @@ demo.close();
 assert.deepEqual(await w2.next(), { t: "status", board: "gone" });
 await demo.closed;
 await new Promise((r) => setTimeout(r, 50));
+
+// A restarted board asks for its code back with its key and gets it; a wrong key gets a new code.
+const keyed = open("role=board");
+const k1 = await keyed.next();
+assert.match(k1.key, /^[0-9a-f]{16}$/);
+keyed.close();
+await keyed.closed;
+const thief = open(`role=board&want=${k1.code}&key=0000000000000000`);
+assert.notEqual((await thief.next()).code, k1.code);
+const back = open(`role=board&want=${k1.code}&key=${k1.key}`);
+const k2 = await back.next();
+assert.equal(k2.code, k1.code);
+assert.equal(k2.key, k1.key);
+// Back before its old link was dropped: the new link takes over, and the old one's phones are told to rejoin.
+const kp = open(`role=phone&code=${k1.code}`);
+await new Promise((r) => kp.on("open", r));
+kp.json({ t: "hello", caps: [], kind: "other" });
+await back.next(); await kp.next();
+const again = open(`role=board&want=${k1.code}&key=${k1.key}`);
+assert.equal((await again.next()).code, k1.code);
+assert.equal(await kp.closed, 4000);
+const kp2 = open(`role=phone&code=${k1.code}`);
+await new Promise((r) => kp2.on("open", r));
+kp2.json({ t: "hello", caps: [], kind: "other", again: "1" });
+assert.deepEqual(await kp2.next(), { t: "status", board: "live", phone: "1" });
+kp2.close(); again.close(); thief.close();
+await Promise.all([again.closed, thief.closed, back.closed]);
 
 // A phone leaving is reported; a board leaving tells its phones.
 p1.close();
