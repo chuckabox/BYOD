@@ -202,12 +202,31 @@ assert.equal(await extra.closed, 4429);
 await nothingFor(a, 100);
 for (const p of many) p.close();
 for (const p of many) await a.next();
+
 b.close();
 assert.deepEqual(await q1.next(), { t: "status", board: "gone" });
 a.close();
 await Promise.all([a.closed, b.closed]);
 await new Promise((r) => setTimeout(r, 50));
 assert.deepEqual(status(), { live: false, phones: 0 });
+
+// A phone page that goes quiet (left open in a background tab) is dropped, and its number is free again. On its own
+// relay, which drops the quiet after 0.4 s (the live one: 20 s).
+const quick = createServer();
+attachRelay(quick, 400);
+await new Promise((r) => quick.listen(0, r));
+const qbase = `ws://localhost:${quick.address().port}/ws`;
+const qb = new WebSocket(`${qbase}?role=board`), qcode = await new Promise((r) => qb.once("message", (d) => r(JSON.parse(d).code)));
+const awake = new WebSocket(`${qbase}?role=phone&code=${qcode}`), sleepy = new WebSocket(`${qbase}?role=phone&code=${qcode}`);
+await Promise.all([awake, sleepy].map((p) => new Promise((r) => p.on("open", r))));
+awake.send(JSON.stringify({ t: "hello", caps: [], kind: "other" }));
+await new Promise((r) => setTimeout(r, 50));
+sleepy.send(JSON.stringify({ t: "hello", caps: [], kind: "other" }));
+const beats = setInterval(() => awake.send(JSON.stringify({ t: "beat" })), 100);
+assert.equal(await new Promise((r) => sleepy.on("close", r)), 1006); // dropped, no goodbye
+assert.equal(awake.readyState, WebSocket.OPEN); // the one still sending stays
+clearInterval(beats);
+quick.close();
 
 console.log("relay-check: all passed");
 server.close();

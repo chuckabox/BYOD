@@ -70,9 +70,11 @@ function onPhone(ws, code) {
   const board = boards.get(code);
   if (!board) { send(ws, { t: "status", board: "gone" }); return ws.close(4404, "no board with that code"); }
   let id = null;
+  ws.heard = Date.now();
   ws.on("message", (data) => {
     const m = parse(data);
     if (!m) return;
+    ws.heard = Date.now(); // the page sends motion or a beat at least twice a second while it's open
     if (id === null) {
       if (m.t !== "hello") return;
       let n = 1;
@@ -136,7 +138,8 @@ function onWatch(ws, want) {
 }
 
 // Attaches the relay to an http server (server.js, and Vite's dev server).
-export function attachRelay(server) {
+// goneMs: how long a board or phone can go quiet before it's dropped (a test passes a shorter one).
+export function attachRelay(server, goneMs = BEAT_GONE_MS) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
   server.on("upgrade", (req, socket, head) => {
     const url = new URL(req.url ?? "/", "http://x");
@@ -154,10 +157,16 @@ export function attachRelay(server) {
   });
   // A phone that sleeps mid-connection never says goodbye; the ping finds it. QNX's own dropout timer is faster.
   // A board that sends heartbeats (byodd does, every 5 s) and then stops is gone, even if its socket looks open:
-  // Render's proxy answers our pings itself, so they can't tell. Dropping it turns the site's "live" off (rule 4).
+  // Render's proxy answers our pings itself, so they can't tell. Dropping it turns the site's "live" off.
+  // A phone page left open in a background tab (every scan opens a new one) goes quiet the same way, and is dropped
+  // so its number is free again. A phone back from a lock rejoins and asks for its old number.
   setInterval(() => {
-    for (const b of boards.values()) if (b.beat && Date.now() - b.beat > BEAT_GONE_MS) b.ws.terminate();
-  }, 5000).unref();
+    const now = Date.now();
+    for (const b of boards.values()) {
+      if (b.beat && now - b.beat > goneMs) b.ws.terminate();
+      for (const p of b.phones.values()) if (now - p.heard > goneMs) { p.timedOut = true; p.terminate(); }
+    }
+  }, Math.min(5000, goneMs / 4)).unref();
   setInterval(() => {
     for (const ws of wss.clients) {
       if (!ws.isAlive) { ws.timedOut = true; ws.terminate(); continue; }

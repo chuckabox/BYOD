@@ -8,6 +8,7 @@ import { QUIET_MS, useWatcher, type Live } from "./useWatcher.ts";
 import { useDemo } from "./useDemo.ts";
 import { Foot, Nav } from "./Site.tsx";
 import { JoinQR } from "./JoinQR.tsx";
+import { ScanPopup } from "./ScanPopup.tsx";
 import { PhoneDrawing } from "./PhoneDrawing.tsx";
 import { Phone3D } from "./Phone3D.tsx";
 
@@ -170,6 +171,7 @@ export function Play() {
         <pre>{"while true; do\n  cat /dev/phone/1/buttons\n  sleep 0.2\ndone"}</pre>
       </section>
       <Foot />
+      <ScanPopup url={url} joined={real.length > 0} onDemo={() => setPick("demo")} />
     </div>
   );
 }

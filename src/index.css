@@ -277,10 +277,20 @@ body:has(.pp.lit) { background: #fff; }
 .thumb .tag { font-weight: 700; padding: 0.15em 0.5em 0.2em; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--ink); transition: background-color 150ms ease, color 150ms ease; }
 .thumb[aria-pressed="true"] .tag { background: var(--ink); color: var(--sheet); }
 .thumb:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; border-radius: 8px; }
-/* add a phone: the code on the right end of the row, over one line (mock A3) */
-.add { margin-left: auto; display: grid; justify-items: end; gap: 0.6rem; text-align: right; font-weight: 600; color: var(--ink); text-decoration: none; }
-.add .qr { width: clamp(6rem, 4rem + 3vw, 8.5rem); background: var(--sheet); padding: 0.4rem; border-radius: 8px; }
+/* add a phone: the code right after the last phone in the row, its line beside it */
+.add { margin-left: clamp(0.8rem, 0.4rem + 1vw, 1.6rem); align-self: center; display: flex; align-items: center; gap: 1rem; font-weight: 600; color: var(--ink); text-decoration: none; }
+.add .qr { flex: none; width: clamp(6rem, 4rem + 3vw, 8.5rem); background: var(--sheet); padding: 0.4rem; border-radius: 8px; }
 .add > span { max-width: 22ch; }
+/* the playground's first word (mock A): the same pop-up as a join, the code big where the phone would be */
+.scan-pop .jp-in { grid-template-columns: clamp(11rem, 7rem + 8vw, 19rem) minmax(0, 1fr); }
+.sp-qr { display: block; }
+.sp-qr svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+.scan-pop .jp-go code { white-space: normal; }
+.sp-touch { display: none; margin-top: 0.8rem; font-weight: 600; }
+@media (pointer: coarse) { .sp-touch { display: block; } }
+.sp-tag { background: var(--signal); color: var(--ink); }
+.scan-pop .jp-go { font: inherit; font-weight: 700; font-size: 1.15em; border: 0; cursor: pointer; text-align: left; }
+@media (max-width: 700px) { .scan-pop .jp-in { grid-template-columns: minmax(0, 1fr); } .sp-qr { width: 11rem; } }
 
 /* motion: each moment has one job, eases out, and has a reduced-motion version */
 /* values tick: a value that just changed flashes, so you see what QNX just did */
