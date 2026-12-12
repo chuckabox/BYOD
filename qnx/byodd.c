@@ -116,7 +116,7 @@ static int write_ability = -1;     // the "byod/write" ability's number, from pr
 // time per phone. The same one asked again stops it. It runs as its own process like any QNX program, in its own
 // process group (so stopping it stops all of it), at a normal program's priority 10, writing the same files.
 #define PROG_DIR "/data/byod/hw101"
-static const char *const PROGS[] = {"blink", "button", "tilt_alarm", "buzzer", "keys", "theremin"};
+static const char *const PROGS[] = {"blink", "button", "answer", "buzzer", "keys", "theremin"};
 extern char **environ;
 
 // Tells the playground which program runs on this phone ("" for none), so its button can say stop.

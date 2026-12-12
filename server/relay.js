@@ -20,7 +20,7 @@ const CAPS = new Set(["motion", "buttons", "screen", "buzz", "torch", "sound"]);
 const FROM_PHONE = new Set(["motion", "button", "beat"]); // beat: a phone with no motion, still there
 const TO_PHONE = new Set(["buzz", "torch", "screen", "sound"]);
 // The codelab's programs byodd can run for a phone (PROGS in qnx/byodd.c); asking for the running one stops it.
-const PROGS = ["blink", "button", "tilt_alarm", "buzzer", "keys", "theremin"];
+const PROGS = ["blink", "button", "answer", "buzzer", "keys", "theremin"];
 const ASKS = new Set(["buzz", "hello", "torch", "beep", "say", ...PROGS]);
 // Typed words for a phone's screen: printable text only (no quotes or backslashes, which byodd's JSON reader doesn't
 // take), cut into the screen's 8 lines of 32, joined with \n for byodd to split.
