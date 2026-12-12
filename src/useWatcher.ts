@@ -29,6 +29,7 @@ const fresh = (phone: string): Live => ({ phone, held: new Set(), screen: [], to
 export function useWatcher(tag?: string) {
   const [state, setState] = useState<State>({ stage: "finding" });
   const ws = useRef<WebSocket>(null);
+  const alpha0 = useRef(new Map<string, number>()); // each phone starts facing us, whichever way it pointed
 
   useEffect(() => {
     let retry: ReturnType<typeof setTimeout>;
@@ -45,6 +46,7 @@ export function useWatcher(tag?: string) {
           if (m.t === "status") return { stage: "off" };
           const phones = s.stage === "live" ? s.phones : [];
           if (m.t === "joined") {
+            alpha0.current.delete(m.phone);
             return { stage: "live", url, phones: [...phones.filter((p) => p.phone !== m.phone), fresh(m.phone)] };
           }
           const at = phones.findIndex((p) => "phone" in m && p.phone === m.phone);
@@ -55,9 +57,12 @@ export function useWatcher(tag?: string) {
           }
           const live = { ...phones[at], seen: Date.now() };
           if (m.t === "motion") {
-            // Tilt only, measured against gravity, so the drawing always matches the tilt file. The compass heading
-            // (alpha) is left out: a phone's starts wherever it pointed when the page opened, and drifts.
-            live.o = { alpha: 0, beta: m.beta, gamma: m.gamma };
+            // The whole turn, so a phone spun or rolled over a full circle is drawn smoothly: beta and gamma alone jump
+            // when a phone rolls past its side (the browser hands the rest of the turn to alpha). alpha is the compass
+            // heading, counted from where the phone pointed when it joined, so it starts facing us.
+            const a0 = alpha0.current.get(m.phone) ?? m.alpha;
+            alpha0.current.set(m.phone, a0);
+            live.o = { alpha: m.alpha - a0, beta: m.beta, gamma: m.gamma };
             live.tilt = `${m.beta.toFixed(1)} ${m.gamma.toFixed(1)}`;
           } else if (m.t === "button") {
             live.held = new Set(live.held);

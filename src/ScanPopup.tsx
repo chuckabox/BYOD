@@ -2,7 +2,7 @@
 // per visit, as soon as QNX hands out its code, and closes by itself when a phone joins. Not shown when a phone is
 // already on its way from the landing page. A native dialog, so Esc, focus and the backdrop come with it.
 import { useEffect, useRef } from "react";
-import { JoinQR } from "./JoinQR.tsx";
+import { JoinQR, touch } from "./JoinQR.tsx";
 
 export function ScanPopup({ url, joined, onDemo }: { url?: string; joined: boolean; onDemo: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -20,7 +20,7 @@ export function ScanPopup({ url, joined, onDemo }: { url?: string; joined: boole
   return (
     <dialog ref={ref} className="joined-pop scan-pop" aria-labelledby="scan-pop" onClick={(e) => e.target === e.currentTarget && close()}>
       <div className="jp-in">
-        <a className="sp-qr" href={url} aria-label="join with this phone">{url && <JoinQR url={url} />}</a>
+        <a className="sp-qr" href={touch ? url : undefined} aria-label={touch ? "join with this phone" : undefined}>{url && <JoinQR url={url} />}</a>
         <div>
           <span className="jp-tag sp-tag">start here</span>
           <h2 id="scan-pop">make your phone a board for QNX</h2>

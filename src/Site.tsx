@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import type { SiteStatus } from "./protocol.ts";
 import { PhoneDrawing } from "./PhoneDrawing.tsx";
 import { HeroShell, useHeroShell } from "./HeroShell.tsx";
-import { JoinQR } from "./JoinQR.tsx";
+import { JoinQR, touch } from "./JoinQR.tsx";
 import { JoinedPopup } from "./JoinedPopup.tsx";
 import { tagOf, useWatcher } from "./useWatcher.ts";
 
@@ -43,9 +43,11 @@ function useNavShown() {
     let last = scrollY;
     const on = () => {
       const y = scrollY, d = y - last;
-      if (Math.abs(d) < 6 && y > 0) return; // ignore a trackpad's jitter
+      if (Math.abs(d) < 6 && y >= 80) return; // ignore a trackpad's jitter (near the top every move counts)
       last = y;
-      setState(y < 80 ? "top" : d > 0 ? "hidden" : "shown");
+      // see-through only at the very top: once anything is under it (a little scroll, or a zoom that moves the page)
+      // it has its background, so its words never sit over the page's
+      setState(y <= 0 ? "top" : y < 80 || d < 0 ? "shown" : "hidden");
     };
     addEventListener("scroll", on, { passive: true });
     return () => removeEventListener("scroll", on);
@@ -180,7 +182,7 @@ export function Site() {
           <p className="pp-ok"><i aria-hidden="true" />{mineAll.length > 1 ? `connected: phones ${mineAll.join(", ")}.` : `connected. you're phone ${newest}.`}</p>
           <a className="go" href={`/play#${tagOf(mine.url)}`}>{mineAll.length > 1 ? "see your phones live" : "see your phone live"}<code>in the playground, with QNX</code></a>
         </div>
-      ) : "url" in mine ? <a className="qr-link" href={mine.url}><JoinQR url={mine.url} /></a> : (
+      ) : "url" in mine ? <a className="qr-link" href={touch ? mine.url : undefined}><JoinQR url={mine.url} /></a> : (
         <div className="qr-link qr-wait">{mine.stage === "off" && "no code to scan until QNX is back"}</div> // holds the code's place while it loads, so nothing moves
       )}
       {"url" in mine && <JoinedPopup phone={newest} count={mineAll.length} play={`/play#${tagOf(mine.url)}`} />}

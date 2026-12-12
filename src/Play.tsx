@@ -3,11 +3,11 @@
 // same code and add theirs: every phone moves in a strip under the bar, and the one
 // you pick is drawn big, with the callouts. The buttons ask QNX to buzz it, write on it, flip its torch or beep it,
 // and QNX does the write. Says "live" only while QNX and the phone really are.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { QUIET_MS, useWatcher, type Live } from "./useWatcher.ts";
 import { useDemo } from "./useDemo.ts";
 import { Foot, Nav } from "./Site.tsx";
-import { JoinQR } from "./JoinQR.tsx";
+import { JoinQR, touch } from "./JoinQR.tsx";
 import { ScanPopup } from "./ScanPopup.tsx";
 import { PhoneDrawing } from "./PhoneDrawing.tsx";
 import { Phone3D } from "./Phone3D.tsx";
@@ -49,6 +49,14 @@ export function Play() {
   const demoLive = all.find((p) => p.phone === demo.id);
   const [pick, setPick] = useState<string>(); // a phone's number, or "demo"
   const picked = real.find((p) => p.phone === pick);
+  // A phone that joins is drawn big straight away, over the demo: it's what you scanned for. A friend's phone joining
+  // later never takes the view from yours.
+  const seen = useRef(new Set<string>());
+  useEffect(() => {
+    const joined = real.find((p) => !seen.current.has(p.phone));
+    if (joined && (pick === "demo" || !seen.current.size)) setPick(joined.phone);
+    seen.current = new Set(real.map((p) => p.phone));
+  }, [real.map((p) => p.phone).join()]);
   // your phone, once it joins, takes over an untouched pick. With no phone on the way (no #tag), the demo is the
   // usual first view, so it shows while QNX answers too.
   const isDemo = (!!url || (state.stage === "finding" && !location.hash)) && (pick === "demo" || (!picked && !real.length));
@@ -66,7 +74,7 @@ export function Play() {
   const status: [string, ReactNode, string?] =
     state.stage === "finding" && !isDemo ? ["", "\u00a0"] : // blank until known, so no placeholder words swap out
     state.stage === "off" ? ["", "our QNX is offline", "probably restarting, back in a few minutes"] :
-    isDemo ? (live && !quiet ? ["live", `the demo phone is phone ${n} on our QNX. drag it to tilt, click a to d`] : ["", "demo phone: drag it to tilt, click a to d", "it joins our QNX the moment you touch it, like a real phone"]) :
+    isDemo ? ([live && !quiet ? "live" : "", "demo phone: drag it to tilt, click a to d", live && !quiet ? `it's phone ${n} on our QNX, like a real phone` : "it joins our QNX the moment you touch it, like a real phone"]) :
     !live ? ["", "QNX is live, waiting for your phone"] :
     quiet ? ["", `phone ${n} is offline: its screen locked, its page closed or it lost signal`] : ["live", `phone ${n}, connected to our QNX`];
 
@@ -104,7 +112,7 @@ export function Play() {
               </span>
               <span className="tag">demo</span>
             </button>
-            <a className="add" href={url}>
+            <a className="add" href={touch ? url : undefined}> {/* a link only on a touch screen: tapped on a phone, it joins that phone */}
               <JoinQR url={url} />
               <span>{real.length ? `scan with a friend's phone to add ${real.length === 1 ? "a second" : "another"} board` : "scan with your phone to add it as a board"}</span>
             </a>
@@ -134,7 +142,8 @@ export function Play() {
                   <PhoneDrawing name={demo.id ? `demo, phone ${demo.id}` : "demo"} live={!!demo.id && !quiet} onKey={demo.key} pressed={demo.down?.toLowerCase()} screen={demoLive?.screen ?? []}
                     tilt={`${demo.o.beta.toFixed(0)} ${demo.o.gamma.toFixed(0)}`} torch={!!demoLive?.torch} />
                 </Phone3D>
-                {demo.id && <button className="drop" onPointerDown={(e) => e.stopPropagation()} onClick={demo.leave}>disconnect the demo phone</button>}
+                {/* always there, hidden until it joins, so the phone above never moves when it does */}
+                <button className="drop" hidden={!demo.id} onPointerDown={(e) => e.stopPropagation()} onClick={demo.leave}>disconnect the demo phone</button>
               </div>
             ) : live ? (
               <div key={`${live.phone}-${live.shake}`} className={`carry${live.shake ? " shake" : ""}${quiet ? " offline" : ""}`}>

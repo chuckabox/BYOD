@@ -13,3 +13,7 @@ export function JoinQR({ url }: { url: string }) {
     </svg>
   );
 }
+
+// A touch screen: the join code is a link there, since a phone can join by tapping it. With a mouse it isn't, so a
+// click never opens the phone page on a computer.
+export const touch = matchMedia("(pointer: coarse)").matches;

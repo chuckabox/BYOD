@@ -228,6 +228,7 @@ body:has(.pp.lit) { background: #fff; }
 .joined-box .pp-ok { margin: 0; font-size: 1.4em; }
 /* the pop-up when your phone joins (mock B): the sheet panel over a dimmed page, your phone drawn beside the words */
 .joined-pop { margin: auto; border: 0; padding: 0; background: var(--sheet); color: var(--ink); border-radius: 14px; width: min(52rem, calc(100% - 2.5rem)); max-height: calc(100% - 2.5rem);
+  overflow: auto; overscroll-behavior: contain; /* a short window (or a big zoom) scrolls inside it, never past its edge */
   box-shadow: 0 2px 6px rgba(0,0,0,.12), 0 24px 60px rgba(0,0,0,.22); opacity: 1; transform: none;
   transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out), overlay 260ms allow-discrete, display 260ms allow-discrete; }
 .joined-pop::backdrop { background: rgba(22, 23, 24, 0.45); opacity: 1; transition: opacity 260ms var(--ease-out), overlay 260ms allow-discrete, display 260ms allow-discrete; }
@@ -238,7 +239,7 @@ body:has(.pp.lit) { background: #fff; }
 .jp-in { display: grid; grid-template-columns: clamp(9rem, 6rem + 6vw, 14rem) 1fr; gap: clamp(1.6rem, 1rem + 2vw, 2.8rem); align-items: center; padding: clamp(1.6rem, 1rem + 1.5vw, 2.6rem); }
 .jp-phone svg { display: block; width: 100%; height: auto; transform: rotate(-4deg); filter: drop-shadow(0 14px 24px rgba(0,0,0,.25)); }
 .jp-tag { display: inline-block; background: var(--ink); color: var(--sheet); font-weight: 700; font-size: 1.05em; padding: 0.15em 0.5em 0.2em; border-radius: 6px; }
-.joined-pop h2 { font-weight: 800; font-size: clamp(2.4rem, 1.6rem + 2.6vw, 4.2rem); letter-spacing: -0.03em; line-height: 1; margin: 0.9rem 0 0.8rem; }
+.joined-pop h2 { text-wrap: balance; font-weight: 800; font-size: clamp(2.4rem, 1.6rem + 2.6vw, 4.2rem); letter-spacing: -0.03em; line-height: 1; margin: 0.9rem 0 0.8rem; }
 .joined-pop p { font-weight: 500; font-size: 1.15em; line-height: 1.45; max-width: 40ch; }
 .jp-do { display: flex; flex-wrap: wrap; gap: 0.8rem 1.4rem; align-items: center; margin-top: 1.8rem; }
 .jp-go { display: inline-grid; background: var(--ink); color: var(--ground); border-radius: 14px; padding: 0.9rem 1.4rem; font-weight: 700; font-size: 1.15em; text-decoration: none; transition: transform 120ms ease-out, background-color 120ms ease-out; }
@@ -247,6 +248,7 @@ body:has(.pp.lit) { background: #fff; }
 .jp-stay { font: inherit; font-weight: 600; background: none; border: 0; padding: 0.6rem 0; color: var(--soft); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { .jp-go:hover { background: #2a2c2e; } .jp-stay:hover { color: var(--ink); } }
 @media (max-width: 700px) { .jp-in { grid-template-columns: 1fr; } .jp-phone { width: 8.5rem; } }
+@media (max-height: 640px) { .jp-in { padding: 1.2rem 1.6rem; gap: 1.4rem; } .joined-pop h2 { font-size: clamp(1.8rem, 1.2rem + 2vw, 2.6rem); margin: 0.6rem 0 0.5rem; } }
 @media (prefers-reduced-motion: reduce) { @starting-style { .joined-pop[open] { transform: none; } } .joined-pop:not([open]) { transform: none; } .jp-go { transition: none; } }
 .go:active:not(:disabled) { transform: scale(0.96); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
 .go:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -352,6 +354,7 @@ body:has(.joined-pop[open]) .drawn { view-transition-name: none; }
 /* Disconnect: a plain outlined button, the same box as the phone tags, so it never competes with the QNX writes. */
 .drop, .pp-leave { font: inherit; font-weight: 600; color: var(--ink); background: none; border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1.5px var(--ink); padding: 0 1em; min-height: 44px; cursor: pointer; transition: transform 120ms ease-out, background-color 150ms ease, color 150ms ease; }
 .drop { display: block; margin: 1rem auto 0; }
+.drop[hidden] { visibility: hidden; }
 .pp-leave { min-height: 40px; color: var(--ink); }
 .drop:active, .pp-leave:active { transform: scale(0.96); }
 @media (hover: hover) and (pointer: fine) { .drop:hover, .pp-leave:hover { background: var(--ink); color: var(--sheet); } }
@@ -361,7 +364,8 @@ body:has(.joined-pop[open]) .drawn { view-transition-name: none; }
 /* The status line sits above the phone it's about. */
 .play-centre { align-content: center; }
 .phone-state { font-weight: 700; font-size: 1.15em; margin: 0 0 1.2rem; text-align: center; text-wrap: balance; max-width: 30ch; min-height: 1.45em; }
-.phone-state i { display: inline-block; width: 0.7em; height: 0.7em; border-radius: 50%; background: var(--signal); margin-right: 0.5em; }
+.phone-state { position: relative; }
+.phone-state i { position: absolute; width: 0.7em; height: 0.7em; margin: 0.38em 0 0 -1.2em; border-radius: 50%; background: var(--signal); } /* beside the line, so it never pushes the words */
 .phone-state small { display: block; font-weight: 500; font-size: 0.8em; color: var(--soft); margin-top: 0.2rem; }
 /* The demo phone: drag it to tilt it. */
 .carry.demo { cursor: grab; touch-action: none; user-select: none; }
