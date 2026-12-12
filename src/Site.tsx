@@ -100,14 +100,14 @@ export function Site() {
         <h2>try it on our QNX.<br /><span className="byod"><b>B</b>ring <b>Y</b>our <b>O</b>wn <b>D</b>evice.</span></h2>
         {mine.stage === "live" ? (
           <p>Your phone is a board on our QNX now. Open the playground to watch QNX read it as you tip it and tap a key.</p>
-        ) : "url" in mine ? (
+        ) : mine.stage !== "off" ? ( // the usual case, shown while it loads too, so the words never swap
           <p>Point your phone's camera at this code and tap join. Your phone becomes the next board for the QNX on our PC, and QNX says hello on its screen.</p>
         ) : (
           <p>Our QNX runs on our own PC (its licence keeps it off rented cloud servers), so it isn't always on. When it is, its code shows here for you to scan. Or set up your own below.</p>
         )}
         <p className={status?.live ? "state live" : "state"}>
           <i key={phones} aria-hidden="true" />
-          {status === undefined ? "checking for QNX" : status.live ? `QNX 8.0 is live right now, ${phones} ${phones === 1 ? "phone" : "phones"} joined` : "QNX is offline"}
+          {status === undefined ? "\u00a0" /* blank until known: no placeholder words that swap */ : status.live ? `QNX 8.0 is live right now, ${phones} ${phones === 1 ? "phone" : "phones"} joined` : "QNX is offline"}
         </p>
       </div>
       {mine.stage === "live" ? (

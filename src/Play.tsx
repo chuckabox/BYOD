@@ -51,7 +51,7 @@ export function Play() {
   const can = !!live && !quiet;
 
   const stateLine =
-    state.stage === "finding" ? "looking for our QNX" :
+    state.stage === "finding" ? "\u00a0" : // blank until known, so no placeholder words swap out
     state.stage === "off" ? "our QNX is offline" :
     state.stage === "waiting" ? "QNX is live, waiting for your phone" :
     state.stage === "left" ? "your phone left" :
@@ -124,7 +124,7 @@ export function Play() {
               </a>
             ) : (
               <p className="play-off">
-                {state.stage === "finding" ? "Looking for our QNX." : <>Our QNX is offline, so there's nothing to join. This page tries again every few seconds, or you can <a href="/#setup">set up BYOD on your own QNX</a>.</>}
+                {state.stage === "finding" ? null : <>Our QNX is offline, so there's nothing to join. This page tries again every few seconds, or you can <a href="/#setup">set up BYOD on your own QNX</a>.</>}
               </p>
             )}
           </div>
