@@ -32,4 +32,4 @@ npm test                  # checks every number in this README against the code
 
 ## Credits
 
-Built by <names> for <hackathon> (<link>). Music, fonts and art are listed in `CREDITS.md`. Licence: <licence>.
+Built by <the credited names from CLAUDE.md's Team table, not GitHub handles> for <hackathon> (<link>). Music, fonts and art are listed in `CREDITS.md`. Licence: <licence>.
