@@ -166,7 +166,7 @@ it (`qnx/README.md` has the details).
   well as input: QNX writes to the phone's screen, buzzer, torch and speaker and reads its buttons, and BYOD pairs
   phones by QR code, takes several at once and reports dropouts.
 - Ghostboard, at this hackathon too, simulates a Raspberry Pi's hardware so QNX's samples run with no Raspberry Pi. Its
-  numbers are made up, and BYOD's come from a real phone in a real hand.
+  readings are simulated, and BYOD's come from a real phone in a real hand.
 - Arduino Cloud's IoT Remote app can send a phone's sensors to Arduino's cloud, for its dashboards and other
   Arduino devices. Nothing there reaches a program on QNX.
 
