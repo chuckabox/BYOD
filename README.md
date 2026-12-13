@@ -11,8 +11,7 @@ so you can start building hardware today.
 There's nothing to sign up for. Open the playground and scan its code with your phone (Android Chrome does
 everything; an iPhone can't buzz or light its torch from a web page). No phone to hand? Drag the drawn demo phone
 instead, and it joins our QNX the same way. Our QNX is a virtual machine on our own PC, because its licence keeps it
-off rented cloud servers. That PC can't stay on all the time, so while it's off a small backup in our web server
-answers your phone the same way, and the page says "connected" instead of naming QNX until our QNX is back.
+off rented cloud servers.
 
 ## What it does
 
