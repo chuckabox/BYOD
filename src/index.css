@@ -411,7 +411,8 @@ body:has(.joined-pop[open]) .drawn { view-transition-name: none; }
 .phone-state { font-weight: 700; font-size: 1.15em; margin: 0 0 1.2rem; text-align: center; text-wrap: balance; max-width: 30ch; min-height: 1.45em; }
 .phone-state { position: relative; }
 .phone-state i { position: absolute; width: 0.7em; height: 0.7em; margin: 0.38em 0 0 -1.2em; border-radius: 50%; background: var(--signal); } /* beside the line, so it never pushes the words */
-.phone-state small { display: block; font-weight: 500; font-size: 0.8em; color: var(--soft); margin-top: 0.2rem; }
+.phone-state small { display: block; font-weight: 500; font-size: 0.8em; color: var(--soft); margin-top: 0.2rem; min-height: 2lh; } /* two lines held, so a shorter line never moves the phone */
+.either { display: inline-grid; } .either > span { grid-area: 1 / 1; } .either > [aria-hidden] { visibility: hidden; }
 /* The demo phone: drag it to tilt it. */
 .carry.demo { cursor: grab; touch-action: none; user-select: none; }
 .carry.demo:active { cursor: grabbing; }

@@ -29,11 +29,12 @@ const fresh = (phone: string): Live => ({ phone, held: new Set(), screen: [], to
 // tag: carry on with a tag from the landing page (/play#TAG); the relay keeps one for a minute after its page closes.
 export function useWatcher(tag?: string) {
   const [state, setState] = useState<State>({ stage: "finding" });
+  const [standin, setStandin] = useState(false); // our web server's backup answers, not QNX: pages drop their QNX and live claims
   const ws = useRef<WebSocket>(null);
   const alpha0 = useRef(new Map<string, number>()); // each phone starts facing us, whichever way it pointed
 
   useEffect(() => {
-    let retry: ReturnType<typeof setTimeout>;
+    let retry: ReturnType<typeof setTimeout>, off: ReturnType<typeof setTimeout> | undefined, quick = 0;
     let url = "";
     let mine = tag; // after a drop, ask for the same tag back: its QR stays the same and its phones find it again
     let done = false;
@@ -42,9 +43,10 @@ export function useWatcher(tag?: string) {
       ws.current = socket;
       socket.onmessage = (e) => {
         const m = JSON.parse(e.data) as ToWatcher;
+        if (m.t === "watch") setStandin(!!m.standin);
         setState((s) => {
-          if (m.t === "watch") { mine = tagOf((url = m.url)); return { stage: "waiting", url }; }
-          if (m.t === "status") return { stage: "off" };
+          if (m.t === "watch") { clearTimeout(off); off = undefined; quick = 0; mine = tagOf((url = m.url)); return { stage: "waiting", url }; }
+          if (m.t === "status") return s; // "gone": the socket closes next, and onclose decides when to say offline
           const phones = s.stage === "live" ? s.phones : [];
           if (m.t === "joined") {
             alpha0.current.delete(m.phone);
@@ -84,14 +86,17 @@ export function useWatcher(tag?: string) {
           return { stage: "live", url, phones: phones.map((p, i) => (i === at ? live : p)) };
         });
       };
+      // A handover (our QNX taking over from the web server's backup, or the other way) is back within a second, so
+      // the page tries again at once and says "offline" only if that fails: no flash of the offline view.
       socket.onclose = () => {
         if (done) return;
-        setState({ stage: "off" });
-        retry = setTimeout(connect, 5000); // our QNX may come back, with the same code
+        off ??= setTimeout(() => setState({ stage: "off" }), 8000);
+        retry = setTimeout(connect, quick++ < 8 ? 1000 : 5000); // every second at first, then every 5 s
+
       };
     };
     connect();
-    return () => { done = true; clearTimeout(retry); ws.current?.close(); };
+    return () => { done = true; clearTimeout(retry); clearTimeout(off); ws.current?.close(); };
   }, []);
 
   const ask = (phone: string, what: Ask["what"], text?: string) => {
@@ -102,7 +107,7 @@ export function useWatcher(tag?: string) {
     const m: Drop = { t: "drop", phone };
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(m));
   };
-  return { state, ask, drop };
+  return { state, ask, drop, standin };
 }
 
 export const tagOf = (url: string) => url.split("/").pop() ?? "";

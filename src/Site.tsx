@@ -5,6 +5,7 @@ import { PhoneDrawing } from "./PhoneDrawing.tsx";
 import { HeroShell, useHeroShell } from "./HeroShell.tsx";
 import { JoinQR, touch } from "./JoinQR.tsx";
 import { JoinedPopup } from "./JoinedPopup.tsx";
+import { Either } from "./Either.tsx";
 import { tagOf, useWatcher } from "./useWatcher.ts";
 
 const CODELAB = "/codelab";
@@ -170,7 +171,7 @@ export function Site() {
   }, []);
   const phones = status?.phones ?? 0;
   const hero = useHeroShell();
-  const { state: mine } = useWatcher(); // the QR carries a tag, so this page knows when your phone joins
+  const { state: mine, standin } = useWatcher(); // the QR carries a tag, so this page knows when your phone joins
   const mineAll = mine.stage === "live" ? mine.phones.map((p) => p.phone) : [];
   const newest = mineAll.at(-1);
   const relay = location.origin.replace(/^http/, "ws");
@@ -186,28 +187,28 @@ export function Site() {
   const join = (
     <section className="join" aria-live="polite">
       <div>
-        <h2>try it on our QNX.<br /><span className="byod"><b>B</b>ring <b>Y</b>our <b>O</b>wn <b>D</b>evice.</span></h2>
+        <h2><Either second={standin} first="try it on our QNX." then="try it right now." /><br /><span className="byod"><b>B</b>ring <b>Y</b>our <b>O</b>wn <b>D</b>evice.</span></h2>
         {mine.stage === "live" ? (
           <p>Your phone is a microcontroller for our QNX now. Open the playground to watch QNX read it as you tip it and tap a key.</p>
         ) : mine.stage !== "off" ? ( // the usual case, shown while it loads too, so the words never swap
-          <p>Point your phone's camera at this code and tap join. Your phone becomes the next microcontroller for the QNX on our PC, and QNX says hello on its screen.</p>
+          <p><Either second={standin} first="Point your phone's camera at this code and tap join. Your phone becomes the next microcontroller for the QNX on our PC, and QNX says hello on its screen." then="Point your phone's camera at this code and tap join. Your phone becomes the next microcontroller on this code, and it says hello on its screen." /></p>
         ) : (
           <p>Our QNX runs on our own PC (its licence keeps it off rented cloud servers), and it's offline right now, most likely restarting. Its code shows here by itself the moment it's back. Or set up your own below.</p>
         )}
         <p className={status?.live ? "state live" : "state"}>
           <i key={phones} aria-hidden="true" />
-          {status === undefined ? "\u00a0" /* blank until known: no placeholder words that swap */ : status.live ? `QNX 8.0 is live right now, ${phones} ${phones === 1 ? "phone" : "phones"} joined` : "QNX is offline, probably restarting"}
+          {status === undefined ? "\u00a0" /* blank until known: no placeholder words that swap */ : status.live ? `QNX 8.0 is live right now, ${phones} ${phones === 1 ? "phone" : "phones"} joined` : status.standin ? `${phones} ${phones === 1 ? "phone" : "phones"} joined right now` : "QNX is offline, probably restarting"}
         </p>
       </div>
       {mine.stage === "live" ? (
         <div className="joined-box">
           <p className="pp-ok"><i aria-hidden="true" />{mineAll.length > 1 ? `connected: phones ${mineAll.join(", ")}.` : `connected. you're phone ${newest}.`}</p>
-          <a className="go" href={`/play#${tagOf(mine.url)}`}>{mineAll.length > 1 ? "see your phones live" : "see your phone live"}<code>in the playground, with QNX</code></a>
+          <a className="go" href={`/play#${tagOf(mine.url)}`}>{mineAll.length > 1 ? "see your phones live" : "see your phone live"}<code>{standin ? "in the playground" : "in the playground, with QNX"}</code></a>
         </div>
       ) : "url" in mine ? <a className="qr-link" href={touch ? mine.url : undefined}><JoinQR url={mine.url} /></a> : (
         <div className="qr-link qr-wait">{mine.stage === "off" && "no code to scan until QNX is back"}</div> // holds the code's place while it loads, so nothing moves
       )}
-      {"url" in mine && <JoinedPopup phone={newest} count={mineAll.length} play={`/play#${tagOf(mine.url)}`} />}
+      {"url" in mine && <JoinedPopup standin={standin} phone={newest} count={mineAll.length} play={`/play#${tagOf(mine.url)}`} />}
     </section>
   );
 

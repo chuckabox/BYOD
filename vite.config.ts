@@ -6,7 +6,7 @@ import { attachRelay, status } from "./server/relay.js";
 const relay: Plugin = {
   name: "relay",
   configureServer(server) {
-    if (server.httpServer) attachRelay(server.httpServer);
+    if (server.httpServer) attachRelay(server.httpServer, undefined, { standin: true });
     server.middlewares.use("/api/status", (_req, res) => res.setHeader("content-type", "application/json").end(JSON.stringify(status())));
   },
 };

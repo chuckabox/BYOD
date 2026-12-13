@@ -4,7 +4,7 @@
 import { useEffect, useRef } from "react";
 import { JoinQR, touch } from "./JoinQR.tsx";
 
-export function ScanPopup({ url, joined, onDemo }: { url?: string; joined: boolean; onDemo: () => void }) {
+export function ScanPopup({ url, joined, onDemo, standin }: { url?: string; joined: boolean; onDemo: () => void; standin?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const shown = useRef(false);
 
@@ -24,7 +24,7 @@ export function ScanPopup({ url, joined, onDemo }: { url?: string; joined: boole
         <div>
           <span className="jp-tag sp-tag">start here</span>
           <h2 id="scan-pop">make your phone a microcontroller for QNX</h2>
-          <p>Scan this code with your phone's camera and tap join. Then tip it and tap a to d, and our QNX reads it right here. A friend can scan it too and join as a second one.</p>
+          <p>Scan this code with your phone's camera and tap join. Then tip it and tap a to d, and {standin ? "it shows up right here" : "our QNX reads it right here"}. A friend can scan it too and join as a second one.</p>
           <p className="sp-touch">On a phone now? Tap the code to join with this one.</p>
           <div className="jp-do">
             <button className="jp-go" onClick={close}>I've scanned it<code>your phone shows up here when it joins</code></button>

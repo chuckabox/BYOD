@@ -39,7 +39,7 @@ const kind = (): Hello["kind"] =>
 export function Phone({ code, tag }: { code: string; tag?: string }) {
   const [stage, setStage] = useState<Stage>("ready");
   const [phone, setPhone] = useState<string>();
-  useEffect(() => { document.title = phone ? `BYOD: phone ${phone}` : "BYOD: join QNX as a microcontroller"; }, [phone]);
+  useEffect(() => { document.title = phone ? `BYOD: phone ${phone}` : "BYOD: join as a microcontroller"; }, [phone]);
   const [text, setText] = useState("");
   const [tilt, setTilt] = useState<{ beta: number; gamma: number }>();
   const [down, setDown] = useState<string[]>([]); // every key a finger is on: several can be held at once
@@ -47,6 +47,12 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
   const [buzzing, setBuzzing] = useState(false);
   const [torch, setTorch] = useState<"off" | "on" | "on-screen">("off");
   const [motionDenied, setMotionDenied] = useState(false);
+  const [standin, setStandin] = useState(false); // our web server's backup answers, not QNX: no QNX or live claim
+  useEffect(() => { // before joining: our public code answered by the backup, so the heading doesn't claim QNX
+    fetch("/api/status").then(r => r.json()).then((s: { standin?: true; join?: { code: string } }) => {
+      if (s.standin && s.join?.code === code.toUpperCase()) setStandin(true);
+    }).catch(() => {});
+  }, [code]);
   const [full, setFull] = useState(false); // refused: this QNX already has all the phones it takes
   const [linkLost, setLinkLost] = useState(false); // gone because this phone's own link dropped, not because QNX left
   const ws = useRef<WebSocket>(null);
@@ -145,6 +151,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
       const m = JSON.parse(e.data) as ToPhone;
       if (m.t === "status") {
         setStage(m.board);
+        setStandin(!!m.standin);
         if (m.phone) setPhone((had.current = m.phone));
         if (m.board === "live") { tries.current = 0; setAuto(false); }
         if (m.board === "live" && canVibrate) navigator.vibrate(60); // a tap you can feel when it connects
@@ -218,13 +225,13 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
         <b>BYOD</b>
         <span>{where}</span>
         {(live || stage === "gone" || stage === "left") && (
-          <span className={live ? "pp-state live" : "pp-state"}><i aria-hidden="true" />{live ? "live" : stage === "left" ? "disconnected" : linkLost ? "offline" : full ? "QNX full" : "QNX offline"}</span>
+          <span className={live && !standin ? "pp-state live" : "pp-state"}><i aria-hidden="true" />{live ? (standin ? "connected" : "live") : stage === "left" ? "disconnected" : linkLost ? "offline" : full ? "QNX full" : "QNX offline"}</span>
         )}
       </header>
 
       {(stage === "ready" || stage === "joining") && (
         <>
-          <h1 className="pp-title">be the microcontroller<br /><b>for this QNX.</b></h1>
+          <h1 className="pp-title">be the microcontroller<br /><b>{standin ? "for this code." : "for this QNX."}</b></h1>
           <table className="pp-table">
             <tbody>
               <tr><th>reads</th><td>tilt, four buttons</td></tr>
@@ -241,9 +248,9 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
 
       {live && (
         <>
-          <p className="pp-ok"><i aria-hidden="true" />connected to QNX. you're phone {phone}.</p>
+          <p className="pp-ok"><i aria-hidden="true" />{standin ? "connected" : "connected to QNX"}. you're phone {phone}.</p>
           <p className="pp-label">screen</p>
-          <pre className="pp-sheet">{text || "nothing from QNX yet"}</pre>
+          <pre className="pp-sheet">{text || (standin ? "nothing on screen yet" : "nothing from QNX yet")}</pre>
           <p className="pp-label">buttons</p>
           <div className="pp-keys">
             {KEYS.map((k) => (

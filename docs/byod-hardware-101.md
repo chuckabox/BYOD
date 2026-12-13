@@ -50,9 +50,11 @@ Before you install anything, you can watch these programs run on our QNX. Open
 [the playground](https://byod-va9q.onrender.com/play) on a computer, scan its code with your phone and tap **join as a
 microcontroller**. Your phone is drawn big, with each part labelled with the QNX file it became.
 
-Beside the parts are buttons that run this codelab's own programs on our QNX, for your phone: **blink it** by the
-torch, **count my taps** by the buttons, **tilt alarm** by the tilt and **play a scale** by the speaker. Press one and
-watch your phone (the same button then stops it).
+Under the phone are keys that run small C programs for your phone, three of them this codelab's own: **lighthouse**
+(blink), **tally counter** (button) and **do re mi** (buzzer). Press one and watch your phone (the same key then stops
+it). Our QNX runs on our own PC, which isn't on all the time; while it's off, a backup in our web server answers the
+same way and the page says "connected" instead of naming QNX. Your own QNX, from the next step on, is always the real
+thing.
 
 ![A real phone live on our QNX: tap a on the phone and a lights up in the playground](../public/story/12_real-phone.jpg)
 

@@ -24,7 +24,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(500).end();
   }
 });
-attachRelay(server);
+attachRelay(server, undefined, { standin: true });
 server.listen(Number(process.env.PORT) || 3000, () => console.log(`http://localhost:${process.env.PORT || 3000}`));
 
 // Render sleeps a free web service after 15 minutes with no visitors, and a judge would wait about a minute. So on
