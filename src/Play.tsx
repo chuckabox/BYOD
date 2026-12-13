@@ -28,7 +28,7 @@ function useNow() {
 
 // Small C programs (blink, button and buzzer are the codelab's), each run by our QNX for this phone. Pressed again, it stops.
 const PROGS: [Prog, string, string, string][] = [
-  ["blink", "lighthouse", "stop the lighthouse", "the torch flashes every half second"],
+  ["blink", "lighthouse", "stop the lighthouse", "the LED flashes every half second"],
   ["button", "tally counter", "stop counting", "counts each tap of a to d on the phone's screen"],
   ["keys", "pocket piano", "close the piano", "a to d each play their own note"],
   ["answer", "magic ball", "put the ball away", "ask a yes or no question, then shake the phone"],
@@ -199,7 +199,7 @@ export function Play() {
 
           <div className="side">
             <Value name="tilt" side="r" file={path("tilt")} on={!!live?.tilt && !quiet} idle={!live?.tilt || quiet} value={live?.tilt ?? "nothing yet"} />
-            <Value name="torch" side="r" file={path("torch")} on={!!live?.torch && !quiet} idle={!live?.torch || quiet} tick={String(live?.torch)} value={live?.torch ? "on" : "off"}>
+            <Value name="LED" side="r" file={path("torch")} on={!!live?.torch && !quiet} idle={!live?.torch || quiet} tick={String(live?.torch)} value={live?.torch ? "on" : "off"}>
               <button className={sent === "torch" ? "go held" : "go"} disabled={!can} onClick={() => go("torch")}>{live?.torch ? "switch it off" : "switch it on"}{standin ? "" : " from QNX"}<code>echo {live?.torch ? 0 : 1} &gt; {path("torch")}</code></button>
             </Value>
             <Value name="speaker" side="r" file={path("sound")} idle={!live?.sound || quiet} tick={String(live?.sound?.at ?? "")}

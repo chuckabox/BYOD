@@ -52,7 +52,7 @@ export function PhoneDrawing({ pressed = "", screen = SAMPLE, tilt = "12 -4", to
           </g>
         );
       })}
-      <text x="42" y="660" fontFamily={F} fontSize="17" fill="#4b4e52">torch</text>
+      <text x="42" y="660" fontFamily={F} fontSize="17" fill="#4b4e52">LED</text>
       <rect x="42" y="672" width="316" height="38" rx="10" fill={torch ? "#ff5a1f" : "#f3f3f1"} />
       <text x="58" y="697" fontFamily={F} fontWeight="600" fontSize="17" fill="#161718">{torch ? "on, the light on the back" : "off"}</text>
       <line x1="42" y1="726" x2="358" y2="726" stroke="#8e9195" />

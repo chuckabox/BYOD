@@ -19,7 +19,7 @@ const LEFT = [
   ["buzzer", "buzzes for up to 2 seconds", "buzz"],
 ] as const;
 const RIGHT = [
-  ["torch", "your LED, on the back", "torch"],
+  ["LED", "the light on the back", "torch"],
   ["tilt", "which way the phone leans", "tilt"],
   ["speaker", "a tone at any pitch", "sound"],
 ] as const;
@@ -143,7 +143,7 @@ const USES: [string, string, string?][] = [
   ["your phone shows up as files", "QNX lets a program act as a device, the way real drivers do. byodd does this for your phone, so reading its tilt is the same as reading any file.", "cat /dev/phone/1/tilt"],
   ["a locked phone is noticed on time", "A QNX timer has byodd check every phone ten times a second, ahead of ordinary programs. A phone that locks is marked gone, so no program reads old numbers.", "phone 2 is gone"],
   ["programs wait without wasting the CPU", "A program can sleep until the phone changes, and QNX wakes it the moment it does."],
-  ["only allowed programs can drive a phone", "Switching the torch or the buzzer needs a QNX permission. Anything else that tries is refused.", "Operation not permitted"],
+  ["only allowed programs can drive a phone", "Switching the LED or the buzzer needs a QNX permission. Anything else that tries is refused.", "Operation not permitted"],
 ];
 
 function UsesQnx() {
@@ -264,10 +264,10 @@ export function Site() {
           <table>
             <tbody>
               <tr><th>inputs</th><td>tilt, motion (how hard it's pushed or shaken) and four buttons<code>files: tilt, motion, buttons</code></td></tr>
-              <tr><th>outputs</th><td>a screen of 8 lines of 32 characters, a buzzer, the torch and a speaker<code>files: screen, buzz, torch, sound</code></td></tr>
+              <tr><th>outputs</th><td>a screen of 8 lines of 32 characters, a buzzer, an LED and a speaker<code>files: screen, buzz, torch, sound</code></td></tr>
               <tr><th>phones</th><td>up to 32 at once, each taking the lowest free number, and a friend's phone can join from the same code<code>/dev/phone/1, /dev/phone/2 and so on</code></td></tr>
               <tr><th>dropouts</th><td>lock the phone, and a second and a half later its files answer "Host is down", so a program never reads old numbers. Its status file says live or gone<code>EHOSTDOWN, status</code></td></tr>
-              <tr><th>works on</th><td>Android Chrome does all of it. A web page on an iPhone can't vibrate or reach the torch, so Safari plays the buzz as a short tone and lights the whole screen for the torch</td></tr>
+              <tr><th>works on</th><td>Android Chrome does all of it. A web page on an iPhone can't vibrate or reach the LED, so Safari plays the buzz as a short tone and lights the whole screen for the LED</td></tr>
               <tr><th>price</th><td>the phone in your pocket</td></tr>
             </tbody>
           </table>

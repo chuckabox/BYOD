@@ -235,13 +235,13 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
           <table className="pp-table">
             <tbody>
               <tr><th>reads</th><td>tilt, four buttons</td></tr>
-              <tr><th>writes</th><td>this screen, buzz{canVibrate ? "" : " (as a short tone on this phone)"}, the torch, a tone</td></tr>
+              <tr><th>writes</th><td>this screen, buzz{canVibrate ? "" : " (as a short tone on this phone)"}, the LED, a tone</td></tr>
               <tr><th>keeps</th><td>nothing, and you leave by closing the page</td></tr>
             </tbody>
           </table>
           <div className="pp-go">
             <button onClick={join} disabled={stage === "joining"}>{stage === "joining" ? "joining" : "join as a microcontroller"}</button>
-            <p>{kind() === "android" ? "your phone asks to use the camera. that's only to switch the torch on and off, and no picture is ever taken" : "your phone may ask to allow motion"}</p>
+            <p>{kind() === "android" ? "your phone asks to use the camera. that's only to switch the LED on and off, and no picture is ever taken" : "your phone may ask to allow motion"}</p>
           </div>
         </>
       )}
@@ -267,9 +267,9 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
               </button>
             ))}
           </div>
-          <p className="pp-label">torch</p>
+          <p className="pp-label">LED</p>
           <p className={torch === "off" ? "pp-lamp" : "pp-lamp on"}>
-            {torch === "off" ? "off" : torch === "on" ? "on, the light on the back" : "on. this phone's torch is out of reach, so the screen is the light"}
+            {torch === "off" ? "off" : torch === "on" ? "on, the light on the back" : "on. this phone's LED is out of reach, so the screen is the light"}
           </p>
           <footer className="pp-foot">
             <span>{tilt ? `tilt ${tilt.beta.toFixed(0)} ${tilt.gamma.toFixed(0)}` : motionDenied ? "motion wasn't allowed, so no tilt" : "this phone sends no tilt"}</span>
