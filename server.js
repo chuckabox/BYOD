@@ -2,7 +2,7 @@
 //   npm run build && npm start      (PORT defaults to 3000)
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { extname, join, normalize } from "node:path";
+import { extname, join, normalize, sep } from "node:path";
 import { attachRelay, status } from "./server/relay.js";
 
 const DIST = join(import.meta.dirname, "dist");
@@ -14,7 +14,7 @@ const server = createServer(async (req, res) => {
     const path = normalize(join(DIST, decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname)));
     if (!path.startsWith(DIST)) return res.writeHead(403).end();
     const file = await readFile(path).catch(() => null);
-    if (file) return res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream" }).end(file);
+    if (file) return res.writeHead(200, { "content-type": TYPES[extname(path)] ?? "application/octet-stream", ...(path.includes(`${sep}assets${sep}`) && { "cache-control": "public, max-age=31536000, immutable" }) }).end(file);
     // The single-page app: its pages get the page, and any other address gets the same page with a 404, which shows
     // the app's "no such page" (the same routes as src/App.tsx).
     const page = /^\/(index\.html|play\/?|codelab\/?|j\/[A-Za-z]{4}(\/[A-Za-z]{6})?\/?)?$/.test(new URL(req.url ?? "/", "http://x").pathname);

@@ -6,6 +6,7 @@ Bring your own device. No microcontroller? Your phone is one. Scan a code and QN
 so you can start building hardware today.
 
 - Try it: [byod-va9q.onrender.com/play](https://byod-va9q.onrender.com/play), the playground
+- Watch it: [the film](https://youtu.be/9mu7bCJFuko), on YouTube
 - Learn it: [Hardware 101 on QNX 8.0, with your phone as the microcontroller](https://byod-va9q.onrender.com/codelab), our codelab (the same steps are in [docs/byod-hardware-101.md](docs/byod-hardware-101.md))
 
 There's nothing to sign up for. Open the playground and scan its code with your phone (Android Chrome does

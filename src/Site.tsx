@@ -10,7 +10,7 @@ import { tagOf, useWatcher } from "./useWatcher.ts";
 
 const CODELAB = "/codelab";
 // The film's YouTube id. Empty until it's up: then the section shows the photos alone, never a play button that goes nowhere.
-const FILM = "";
+const FILM = "9mu7bCJFuko";
 // Runs as it is on QNX's shell with today's byodd.
 const ALARM = '\nwhile true; do\n  set -- $(cat /dev/phone/1/tilt)\n  [ "${1%.*}" -gt 30 ] &&\n    echo 300 > /dev/phone/1/buzz\n  sleep 0.2\ndone';
 const LEFT = [
