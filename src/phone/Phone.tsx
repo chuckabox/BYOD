@@ -147,9 +147,11 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
         addEventListener("deviceorientation", onOrientation);
       }
     };
+    let noBoard = false; // "gone" before a number: no QNX has this code (Render's proxy can turn the 4404 close into a 1006)
     socket.onmessage = (e) => {
       const m = JSON.parse(e.data) as ToPhone;
       if (m.t === "status") {
+        if (m.board === "gone" && !m.phone && !had.current) noBoard = true;
         setStage(m.board);
         setStandin(!!m.standin);
         if (m.phone) setPhone((had.current = m.phone));
@@ -178,7 +180,7 @@ export function Phone({ code, tag }: { code: string; tag?: string }) {
       if (e.code === 4002) leave(); // the playground disconnected it
       else {
         setFull(e.code === 4429);
-        setLinkLost(![4000, 4404, 4429].includes(e.code)); // 4000: the board left; 4404: no board with this code; 4429: full
+        setLinkLost(!noBoard && ![4000, 4404, 4429].includes(e.code)); // 4000: the board left; 4404: no board with this code; 4429: full
         setStage("gone");
         const again = !!had.current && e.code !== 4429 && tries.current++ < 60;
         setAuto(again);

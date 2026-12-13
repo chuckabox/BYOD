@@ -86,7 +86,7 @@ teams, many of them on a QNX virtual machine with no microcontroller at all.
 
 These are the four programs most people write on their first microcontroller, as plain QNX programs with your phone as
 the microcontroller. Each is a short C file in `qnx/examples/`, and each also works as a one-line shell loop. We ran all four on our
-QNX against a Pixel phone (12 Dec 2026).
+QNX (12 Dec 2026), and the button and tilt alarm against our own Pixel phone too.
 
 1. Blink an LED (`qnx/examples/blink.c`): the phone's torch goes on and off every half second.
 2. Read a button (`qnx/examples/button.c`): QNX counts your taps on a to d and shows the count on the phone's screen.
@@ -108,7 +108,7 @@ polls. Lock one phone and it says so, and the others carry on. Every phone file 
 ```
 while true; do echo 1 > /dev/phone/1/torch; sleep 0.5; echo 0 > /dev/phone/1/torch; sleep 0.5; done
 while true; do cat /dev/phone/1/buttons; sleep 0.2; done
-while true; do set -- $(cat /dev/phone/1/tilt); [ "${1%.*}" -gt 30 ] && echo 300 > /dev/phone/1/buzz; sleep 0.2; done
+while true; do set -- $(cat /dev/phone/1/tilt); b=${1%.*} g=${2%.*}; [ ${b#-} -gt 30 -o ${g#-} -gt 30 ] && echo 300 > /dev/phone/1/buzz; sleep 0.2; done
 for hz in 262 294 330 349 392 440 494 523; do echo $hz 250 > /dev/phone/1/sound; sleep 0.3; done
 ```
 
