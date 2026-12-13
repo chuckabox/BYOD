@@ -8,7 +8,7 @@ published: 2026-12-12
 featured: false
 status: published
 authors: The BYOD team
-feedback_link: https://github.com/chuckabox/QNX-Hackathon/issues
+feedback_link: https://github.com/chuckabox/byod/issues
 
 # Hardware 101 on QNX 8.0, with your phone as the microcontroller
 
@@ -129,11 +129,11 @@ Get BYOD's source and build it with QNX's compiler, `qcc`. `build.bat` builds `b
 programs for the VM's x86_64 processor:
 
 ```
-git clone https://github.com/chuckabox/QNX-Hackathon.git %USERPROFILE%\byod
+git clone https://github.com/chuckabox/byod.git %USERPROFILE%\byod
 %USERPROFILE%\byod\qnx\build.bat
 ```
 
-It ends with `built qnx\out\hello qnx\out\wstest qnx\out\byodd and the Hardware 101 programs`.
+It ends with `built qnx\out\hello qnx\out\wstest qnx\out\byodd qnx\out\selftest and the Hardware 101 programs`.
 
 Now copy them to the VM. The QNX image has no list of trusted certificates, and `byodd` needs one to check the relay's
 secure connection, so copy Git's along too:
