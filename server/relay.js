@@ -19,6 +19,16 @@ import { runStandin } from "./standin.js";
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"; // no I or O: they read as 1 and 0
 const CAPS = new Set(["motion", "buttons", "screen", "buzz", "torch", "sound"]);
 const FROM_PHONE = new Set(["motion", "button", "beat"]); // beat: a phone with no motion, still there
+const MOTION_KEYS = ["seq", "ms", "ax", "ay", "az", "alpha", "beta", "gamma"];
+// A phone's message, rebuilt from its known fields only, so nothing a page adds (a nested "phone", a huge field) reaches QNX.
+function fromPhone(m, phone) {
+  if (!FROM_PHONE.has(m.t)) return null;
+  if (m.t === "beat") return { t: "beat", phone };
+  if (m.t === "button") return "ABCD".includes(m.id) && m.id.length === 1 && typeof m.down === "boolean" ? { t: "button", id: m.id, down: m.down, phone } : null;
+  const out = { t: "motion", phone };
+  for (const k of MOTION_KEYS) if (Number.isFinite(m[k])) out[k] = m[k];
+  return out;
+}
 const TO_PHONE = new Set(["buzz", "torch", "screen", "sound"]);
 // The codelab's programs byodd can run for a phone (PROGS in qnx/byodd.c); asking for the running one stops it.
 const PROGS = ["blink", "button", "answer", "buzzer", "keys", "theremin"];
@@ -124,10 +134,11 @@ function onPhone(ws, code) {
       watch(board, ws, ws.joined);
       return send(ws, { t: "status", board: "live", phone: id, ...(board.standin && { standin: true }) });
     }
-    if (!FROM_PHONE.has(m.t)) return;
-    send(board.ws, { ...m, phone: id });
-    watch(board, ws, { ...m, phone: id });
-    if (m.t === "button") { ws.held ??= new Set(); m.down ? ws.held.add(m.id) : ws.held.delete(m.id); } // for a takeover
+    const out = fromPhone(m, id);
+    if (!out) return;
+    send(board.ws, out);
+    watch(board, ws, out);
+    if (out.t === "button") { ws.held ??= new Set(); out.down ? ws.held.add(out.id) : ws.held.delete(out.id); } // for a takeover
   });
   ws.on("close", () => {
     if (id === null || board.phones.get(id) !== ws) return;

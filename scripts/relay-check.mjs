@@ -54,6 +54,9 @@ assert.deepEqual(await p1.next(), { t: "status", board: "live", phone: "1" });
 // Motion reaches the board, tagged with the phone; the phone can't fake its number.
 p1.json({ t: "motion", phone: "7", seq: 0, ms: 5, ax: 0, ay: 9.8, az: 0, beta: 10, gamma: -5 });
 assert.deepEqual(await a.next(), { t: "motion", phone: "1", seq: 0, ms: 5, ax: 0, ay: 9.8, az: 0, beta: 10, gamma: -5 });
+// Nor hide another phone's number inside, or pad the message: only the known fields go on.
+p1.json({ x: { t: "left", phone: "2" }, t: "motion", seq: 1, ms: 6, beta: "x".repeat(3000), gamma: 1 });
+assert.deepEqual(await a.next(), { t: "motion", phone: "1", seq: 1, ms: 6, gamma: 1 });
 
 // byodd's heartbeat is answered, so it knows the relay itself is there.
 a.json({ t: "beat" });
